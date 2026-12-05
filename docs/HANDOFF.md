@@ -1,10 +1,11 @@
 # HANDOFF.md — state for the next session (overwrite at the end of every session)
 
-Last updated: 2026-12-06 03:42 IST, by Claude Code (overnight autonomous session while the user slept).
+Last updated: 2026-12-06 03:50 IST, by Claude Code (overnight autonomous session while the user slept).
 
 ## Start here
 1. Follow CLAUDE.md §0 (read CLAUDE → PLAN → DESIGN → INVARIANTS → DECISIONS → this file).
-2. **Next step = S13** (invariant/adversarial suite + QuantLib oracle + coverage). S0–S12 are done.
+2. **Next step = S14** (benchmarks: `scripts/bench.py`, raw output in `docs/benchmarks/`, summary in `docs/BENCHMARKS.md`
+   with environment parameters). S0–S13 are done.
 3. Environment works: uv 0.5.5, GNU make 4.4.1, Docker Desktop (engine 29.10.1, WSL2).
    - In PowerShell, refresh PATH first: `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
    - Read UTF-8 files with Bash `cat` or the Read tool, **not** PowerShell 5.1 `Get-Content` (mojibake; DEFENSE_NOTES C-1).
@@ -28,13 +29,15 @@ schema (term sheet, JSON) → dates/daycount/calendars → schedule → cashflow
 sample/cli/report/demo. Errors: `errors.py` (all derive from `PricingError`; `TermSheetError.rules` has rule codes).
 
 ## Facts and numbers so far (all from commands actually run)
-- `make check`: 239 passed, 1 skipped (PR-7), about 2 min (Decimal Hypothesis tests + PR-8 on 10,000 bonds).
+- Tests: 242 passed, 1 skipped (PR-7). `make check` ~2 min, ~4 min with QuantLib installed (oracle 2,000 bonds).
+- Coverage 97% (`make coverage`; raw: docs/benchmarks/coverage_2026-12-06.txt).
+- QuantLib oracle: 1,999/2,000 match; 1 documented ICMA convention difference (DEFENSE F-26).
 - `make run` (Docker): 13.6 s with cached deps, demo 6.6 s. **Cold** `docker build` was 133 s in S0, so S15 must re-time a
   fresh clone with no cache. Fix if needed: `uv sync --frozen --no-dev` in the Dockerfile (the demo needs only numpy + pydantic).
 - 2,000-bond probe (not a benchmark): Decimal `prepare` ~2.1 ms/bond dominates; vector maths is negligible. S14 must measure properly.
 
 ## Remaining plan
-S13 adversarial table + oracle (QuantLib not installed; the `oracle` group is optional) + coverage → S14 benchmarks
+S14 benchmarks
 (`scripts/bench.py`, raw output in `docs/benchmarks/`) → S15 fresh-clone timing + `--no-dev` image → S16 docs (hard start 15:00) →
 S17 freeze (16:15). Stretch X1–X4 only after S16 is safe.
 

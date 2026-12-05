@@ -74,9 +74,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: E2E-1, E2E-2.
   _Done (24d5208): `cli.py` (run/generate), `demo.py`, `report.py`, `sample.py`; `data/sample/` committed (generator reproduces it byte for byte). `make run` via Docker = 13.6 s with cached deps (cold build was 133 s in S0: re-time in S15). 239 passed, 1 skipped; `make check` ~2 min._
 
-- [ ] **S13 — Invariant & adversarial suite + oracle** (M, 40m) — `tests/`
+- [x] **S13 — Invariant & adversarial suite + oracle** (M, 40m) — `tests/`
   Deliver: Hypothesis property tests for every INVARIANTS ID; adversarial/edge table; QuantLib oracle tests (`tests/oracle/`, skipped if not installed) on >= 2,000 random bonds; coverage report.
   Accept: every ID in INVARIANTS.md maps to a `test_<ID>_*`; `make check` green.
+  _Done (94d0613): `test_traceability.py` enforces ID + adversarial-row mapping; QuantLib oracle on 2,000 ICMA bullets (price < 1e-8, accrued < 1e-9; 1 documented convention divergence, F-26); `make coverage` = 97% (docs/benchmarks/coverage_2026-12-06.txt). 242 passed, 1 skipped. QuantLib installed locally via `uv sync --frozen --group oracle` (a plain `make setup` removes it; the oracle test then skips)._
 
 - [ ] **S14 — Benchmarks** (M, 25m) — `scripts/bench.py`
   Deliver: throughput (bonds/s) scalar vs vectorised vs multiprocess, p50/p95/p99 single-bond latency, solver iteration histogram, QuantLib parity stats. Raw output in `docs/benchmarks/`, summary in `docs/BENCHMARKS.md` **with environment parameters** (CPU, RAM, Python/NumPy versions, seed, N).
@@ -116,3 +117,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:30 | S10 | DONE: batch engine; PR-8 (10k), BT-1..4 green. Cut line (13:00) met early | 4eadfee |
 | 2026-12-06 03:33 | S11 | DONE: elasticity + bootstrap CI + guarded quote; EL-1..3 green | 0a9d0cb |
 | 2026-12-06 03:41 | S12 | DONE: demo + report + CLI; make run (Docker) works in 13.6 s cached; E2E-1/2 green | 24d5208 |
+| 2026-12-06 03:48 | S13 | DONE: traceability + QuantLib oracle (2,000) + coverage 97% | 94d0613 |
