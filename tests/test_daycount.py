@@ -163,3 +163,29 @@ def test_add_months_clamps_and_eom() -> None:
 def test_add_months_round_trip_on_day_le_28(start: dt.date, n: int) -> None:
     s = start.replace(day=min(start.day, 28))
     assert add_months(add_months(s, n), -n) == s
+
+
+def test_DC_5_icma_uses_schedule_anchor_not_period_end() -> None:
+    # Monthly grid anchored on Aug-31 (no EOM): ..., May-31, Jun-30, Jul-31, Aug-31.
+    # [May-31, Jun-30] is a regular grid period -> exactly 1/12, but only when the reference
+    # periods come from the anchor (Jun-30 - 1 month = May-30 would make it irregular).
+    anchor = dt.date(2024, 8, 31)
+    p = IcmaPeriod(
+        start=dt.date(2024, 5, 31), end=dt.date(2024, 6, 30), frequency=12, anchor=anchor
+    )
+    assert year_fraction(p.start, p.end, DayCount.ACT_ACT_ICMA, icma=p) == Decimal(1) / Decimal(12)
+    naive = IcmaPeriod(start=p.start, end=p.end, frequency=12)
+    assert year_fraction(p.start, p.end, DayCount.ACT_ACT_ICMA, icma=naive) != Decimal(1) / Decimal(
+        12
+    )
+
+
+def test_icma_anchor_on_wrong_side_raises() -> None:
+    p = IcmaPeriod(
+        start=dt.date(2024, 1, 15),
+        end=dt.date(2024, 7, 15),
+        frequency=2,
+        anchor=dt.date(2024, 3, 15),
+    )
+    with pytest.raises(DayCountError):
+        year_fraction(p.start, p.end, DayCount.ACT_ACT_ICMA, icma=p)

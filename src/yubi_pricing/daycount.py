@@ -24,9 +24,13 @@ _MAX_QUASI_PERIODS = 1200  # 100 years of monthly periods; guards against bad in
 class IcmaPeriod:
     """Accrual period ``[start, end]`` for ACT/ACT ICMA.
 
-    Reference (quasi-coupon) periods are generated from an anchor: ``end`` when the
-    schedule is generated backward (first-period stubs), ``start`` when forward
-    (last-period stubs). A regular period is exactly one reference period.
+    Reference (quasi-coupon) periods lie on the schedule's grid
+    ``add_months(anchor, -k*step)`` (backward generation, anchor >= end) or
+    ``add_months(anchor, +k*step)`` (forward, anchor <= start). ``anchor`` defaults to
+    ``end`` (backward) / ``start`` (forward). The schedule passes its own anchor: with
+    month-end clamping, re-deriving the grid from each period's own end gives different
+    dates (Aug-31 grid: Jun-30, May-31; but Jun-30 - 1m = May-30).
+    A regular period is exactly one reference period, so its DCF is exactly ``1/f``.
     """
 
     start: dt.date
@@ -34,6 +38,7 @@ class IcmaPeriod:
     frequency: int
     eom: bool = False
     backward: bool = True
+    anchor: dt.date | None = None
 
 
 def year_fraction(
@@ -112,20 +117,28 @@ def _act_act_isda(start: dt.date, end: dt.date) -> Decimal:
     return DEC.add(ratio(leap_days, 366), ratio(other_days, 365))
 
 
+def _months(d: dt.date) -> int:
+    return d.year * 12 + d.month
+
+
 def _act_act_icma(start: dt.date, end: dt.date, p: IcmaPeriod) -> Decimal:
     if not p.start <= start <= end <= p.end:
         raise DayCountError(f"[{start}, {end}] is not inside ICMA period [{p.start}, {p.end}]")
     if p.frequency not in (1, 2, 3, 4, 6, 12):
         raise DayCountError(f"unsupported ICMA frequency {p.frequency}")
     step = 12 // p.frequency
+    sign = -1 if p.backward else 1
+    anchor = p.anchor if p.anchor is not None else (p.end if p.backward else p.start)
+    if (p.backward and anchor < p.end) or (not p.backward and anchor > p.start):
+        raise DayCountError(f"ICMA anchor {anchor} is on the wrong side of [{p.start}, {p.end}]")
+    # skip grid periods that lie entirely beyond the accrual period (O(1), not O(n))
+    gap = abs(_months(anchor) - _months(p.end if p.backward else p.start))
+    k0 = max(gap // step - 1, 0)
     total = ZERO
-    for k in range(_MAX_QUASI_PERIODS):
-        if p.backward:
-            q1 = add_months(p.end, -k * step, eom=p.eom)
-            q0 = add_months(p.end, -(k + 1) * step, eom=p.eom)
-        else:
-            q0 = add_months(p.start, k * step, eom=p.eom)
-            q1 = add_months(p.start, (k + 1) * step, eom=p.eom)
+    for k in range(k0, k0 + _MAX_QUASI_PERIODS):
+        a = add_months(anchor, sign * k * step, eom=p.eom)
+        b = add_months(anchor, sign * (k + 1) * step, eom=p.eom)
+        q0, q1 = (b, a) if p.backward else (a, b)
         overlap = (min(end, q1) - max(start, q0)).days
         if overlap > 0:
             total = DEC.add(total, ratio(overlap, p.frequency * (q1 - q0).days))
