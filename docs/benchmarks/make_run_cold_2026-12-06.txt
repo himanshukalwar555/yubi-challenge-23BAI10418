@@ -1,0 +1,12 @@
+Cold `make run` from a fresh clone (S15), 2026-12-06 ~04:00 IST, Windows 11 host + Docker Desktop (engine 29.10.1, WSL2).
+Procedure (PowerShell):
+  docker rmi -f yubi-pricing:0.1.0 python:3.12.7-slim-bookworm ghcr.io/astral-sh/uv:0.5.5
+  docker builder prune -af            -> "Total: 704MB" reclaimed
+  git clone <repo at 514f50e> <empty temp dir>; cd there
+  Measure-Command { make run }
+Result:
+  EXIT=0  cold make run seconds=111.7   (includes pulling base images, uv sync --no-dev, demo)
+  demo finished in 6.2 s (exit code 0); self-check ALL PASS; out/results.csv 51615 bytes, out/report.html 18371 bytes
+  image yubi-pricing:0.1.0  disk usage 419MB, content size 101MB  (was 654MB with dev deps, S0)
+  out/results.csv byte-identical to an earlier Docker run of the same data (cmp).
+Earlier reference (S0, dev deps in image): cold docker build alone 133.3 s.

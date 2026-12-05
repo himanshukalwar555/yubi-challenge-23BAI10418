@@ -85,6 +85,7 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 
 - [ ] **S15 — Docker/repro hardening** (M, 20m)
   Deliver: `make run` verified from a **fresh clone** in a clean directory, timed < 180 s; no network needed at run time; `.dockerignore`; `make freeze-check` green.
+  _In progress (514f50e): fresh clone + ALL Docker caches/images removed -> cold `make run` = **111.7 s** (EXIT 0; image 419 MB with `uv sync --no-dev`, was 654 MB); results.csv byte-identical across runs; raw notes docs/benchmarks/make_run_cold_2026-12-06.txt. `make freeze-check`: all PASS except "SUBMISSION.md header placeholders filled" (needs the user's name/college/roll). Tick when that passes._
 
 - [ ] **S16 — Documentation** (M, 45m) — `README.md`, `SUBMISSION.md`, `AI_LOG.md`
   Deliver: README with architecture flow + the single run command; SUBMISSION.md in the required 8-section template, <= 800 words, numbers copied from `docs/benchmarks/`; AI_LOG finalised with >= 1 real flawed-AI instance.
@@ -120,3 +121,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:41 | S12 | DONE: demo + report + CLI; make run (Docker) works in 13.6 s cached; E2E-1/2 green | 24d5208 |
 | 2026-12-06 03:48 | S13 | DONE: traceability + QuantLib oracle (2,000) + coverage 97% | 94d0613 |
 | 2026-12-06 03:53 | S14 | DONE: benchmarks with env params; prepare is the bottleneck (72%) | fb26fa2 |
+| 2026-12-06 03:56 | S15 | PARTIAL: cold fresh-clone make run 111.7 s (<180); freeze-check blocked only on SUBMISSION header (user) | 514f50e |

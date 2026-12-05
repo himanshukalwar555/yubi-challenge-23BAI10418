@@ -1,11 +1,12 @@
 # HANDOFF.md — state for the next session (overwrite at the end of every session)
 
-Last updated: 2026-12-06 03:53 IST, by Claude Code (overnight autonomous session while the user slept).
+Last updated: 2026-12-06 03:56 IST, by Claude Code (overnight autonomous session while the user slept).
 
 ## Start here
 1. Follow CLAUDE.md §0 (read CLAUDE → PLAN → DESIGN → INVARIANTS → DECISIONS → this file).
-2. **Next step = S15** (Docker/repro hardening: fresh-clone `make run` timed with NO build cache, `.dockerignore`,
-   `make freeze-check` green). S0–S14 are done. First S15 action: `docker builder prune -af`, clone to a temp dir, time `make run`.
+2. **Next step = finish S15**: only `make freeze-check` is left, and it fails solely on the SUBMISSION.md header (needs the
+   user's name/college/roll). Then **S16 docs** (README, SUBMISSION.md <= 800 words from docs/BENCHMARKS.md + DEFENSE_NOTES,
+   AI_LOG final) and **S17 freeze**. S0–S14 are done. Optional before S16: solver initial guess (max 49 iterations seen) and X3 caching.
 3. Environment works: uv 0.5.5, GNU make 4.4.1, Docker Desktop (engine 29.10.1, WSL2).
    - In PowerShell, refresh PATH first: `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
    - Read UTF-8 files with Bash `cat` or the Read tool, **not** PowerShell 5.1 `Get-Content` (mojibake; DEFENSE_NOTES C-1).
@@ -32,8 +33,7 @@ sample/cli/report/demo. Errors: `errors.py` (all derive from `PricingError`; `Te
 - Tests: 242 passed, 1 skipped (PR-7). `make check` ~2 min, ~4 min with QuantLib installed (oracle 2,000 bonds).
 - Coverage 97% (`make coverage`; raw: docs/benchmarks/coverage_2026-12-06.txt).
 - QuantLib oracle: 1,999/2,000 match; 1 documented ICMA convention difference (DEFENSE F-26).
-- `make run` (Docker): 13.6 s with cached deps, demo 6.6 s. **Cold** `docker build` was 133 s in S0, so S15 must re-time a
-  fresh clone with no cache. Fix if needed: `uv sync --frozen --no-dev` in the Dockerfile (the demo needs only numpy + pydantic).
+- `make run` COLD (fresh clone, all Docker caches/images removed): **111.7 s**, EXIT 0 (image 419 MB, `--no-dev`). Cached: ~14 s.
 - Benchmarks (docs/BENCHMARKS.md): scalar 64 bonds/s (p99 117 ms); batch 616/s (1 proc), 800/s (4 procs); prepare = 72%.
 - Solver: max 49 iterations on 1 of 2,000 bonds (<= 60, but close). Investigate a better initial guess (current-yield approx).
 
@@ -42,6 +42,6 @@ S15 fresh-clone timing + `--no-dev` image → S16 docs (hard start 15:00) →
 S17 freeze (16:15). Stretch X1–X4 only after S16 is safe.
 
 ## Known risks
-- Cold Docker build time vs the 180 s budget (see above).
+- Cold `make run` = 111.7 s on this machine and network; a slower grader network eats into the 68 s margin.
 - `make check` is now ~2 min; if it slows the loop, mark the 10k PR-8 test `slow` and run it in `make check` only. Don't drop it.
 - Docker's disk image is on C: (~23 GB free). Optional: move it to D:\DockerData in Docker Desktop settings.
