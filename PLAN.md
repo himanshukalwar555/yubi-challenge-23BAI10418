@@ -11,8 +11,8 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 - [x] **S0 — Scaffold & reproducible env** (M, 20m)
   Deliver: `uv lock` succeeds with the pins in `pyproject.toml` (fix any pin that does not resolve, keep exact `==`), commit `uv.lock`; `make check` runs green on the smoke test; `docker build` works; `.vscode` picks `.venv`.
   Accept: clean clone -> `make setup && make check` passes.
-  _Partial (b5a0bf1): uv.lock committed, lint+mypy+pytest green via uv. BLOCKED: make + Docker not installed -> `make check` / `docker build` unverified._
-  _Done (verified on 4f92a6f): `make check` green; fresh clone `make setup && make check` green in 17.9 s; `make docker-build` OK, cold cache 133.3 s (image 654 MB). GitHub remote `origin` added, its initial README commit merged with `-s ours`._
+  _Partial (1c584ba): uv.lock committed, lint+mypy+pytest green via uv. BLOCKED: make + Docker not installed -> `make check` / `docker build` unverified._
+  _Done (verified on the same tree as 4de4763): `make check` green; fresh clone `make setup && make check` green in 17.9 s; `make docker-build` OK, cold cache 133.3 s (image 654 MB). GitHub remote `origin` added (empty repo; history rewritten pre-push to the noreply email, SHAs updated)._
 
 - [ ] **S1 — Schema & errors** (M, 20m) — `schema.py`, `errors.py`
   Deliver: frozen pydantic models `TermSheet`, `Settlement`, enums (DayCount, Freq, BDC, Compounding, CouponType); typed exceptions; strict validation (maturity > issue, rate bounds, face > 0, etc.). JSON load/dump.
@@ -90,5 +90,5 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 ## Progress log (append one line per session)
 | Date/time IST | Step | Result | Commit |
 |---|---|---|---|
-| 2026-12-06 01:06 | S0 | PARTIAL: uv.lock + check green via uv; make/docker build blocked (tools not installed) | b5a0bf1 |
-| 2026-12-06 02:30 | S0 | DONE: make check green (fresh clone too); docker build OK, cold 133 s (risk vs 180 s make run, revisit in S15) | 4f92a6f |
+| 2026-12-06 01:06 | S0 | PARTIAL: uv.lock + check green via uv; make/docker build blocked (tools not installed) | 1c584ba |
+| 2026-12-06 02:30 | S0 | DONE: make check green (fresh clone too); docker build OK, cold 133 s (risk vs 180 s make run, revisit in S15) | 4de4763 |
