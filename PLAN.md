@@ -39,9 +39,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: CF-1..CF-3.
   _Done (aaa20c7): `build_cashflows(ts) -> CashFlowSet(schedule, flows)`; unrounded Decimal amounts; amortization must fall on coupon dates. 135 tests green._
 
-- [ ] **S6 — Scalar reference pricer (Decimal)** (M, 40m) — `pricing.py`
+- [x] **S6 — Scalar reference pricer (Decimal)** (M, 40m) — `pricing.py`
   Deliver: dirty/clean/accrued from yield, per DESIGN §3 (street/periodic, simple, annual, continuous). Explicit rounding rules.
   Tests: PR-2..PR-7, PR-9; hand-computed textbook bonds in `tests/golden/`.
+  _Done (b99956e) with 2 open items: PR-7 test skipped (reason: D-001 pending; S == M currently rejected); stub exponents per D-002 (provisional). `prepare()` -> `Prepared` (amounts, exponents) is reused by solver/risk/engine. 156 passed, 1 skipped._
 
 - [ ] **S7 — Yield solver** (M, 30m) — `solver.py`
   Deliver: safeguarded Newton (rtsafe) with bisection fallback; bracketed; max 60 iterations; raises `SolverError` loudly.
@@ -102,3 +103,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:05 | S3 | DONE: calendars + BDC adjust, SCH-3 property test | 478c3c4 |
 | 2026-12-06 03:08 | S4 | DONE: schedule + stubs + EOM; ICMA anchor fix; SCH-1..5 green | e3f4aea |
 | 2026-12-06 03:09 | S5 | DONE: fixed/zero/amortizing cash flows; CF-1..3 property tests | aaa20c7 |
+| 2026-12-06 03:13 | S6 | DONE*: Decimal pricer; PR-2..6, PR-9 green; PR-7 skipped (D-001); D-002 provisional | b99956e |
