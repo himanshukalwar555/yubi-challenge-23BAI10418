@@ -1,34 +1,44 @@
 # HANDOFF.md — state for the next session (overwrite at the end of every session)
 
-Last updated: 2026-12-06 ~03:00 IST, by Claude Code (overnight autonomous session, user asleep until morning).
+Last updated: 2026-12-06 03:42 IST, by Claude Code (overnight autonomous session while the user slept).
 
 ## Start here
 1. Follow CLAUDE.md §0 (read CLAUDE → PLAN → DESIGN → INVARIANTS → DECISIONS → this file).
-2. Next step = first unchecked box in `PLAN.md`.
-3. Environment works: uv 0.5.5, GNU make 4.4.1, Docker Desktop (engine 29.10.1, WSL2). `make check` green.
-   In PowerShell, a shell started before the installs may not see them on PATH. Fix with
-   `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`.
-   Read UTF-8 files with Bash `cat` or the Read tool, **not** PowerShell 5.1 `Get-Content`: it shows mojibake (DEFENSE_NOTES C-1).
-4. Git: remote `origin` = github.com/himanshukalwar555/yubi-challenge-23BAI10418 (public). Commit email must be the
-   GitHub noreply address (repo-local config is set). Keep the `Co-Authored-By: Claude` trailer (user decided). Never force-push.
-   Pushing works (credentials cached); push after each finished step.
+2. **Next step = S13** (invariant/adversarial suite + QuantLib oracle + coverage). S0–S12 are done.
+3. Environment works: uv 0.5.5, GNU make 4.4.1, Docker Desktop (engine 29.10.1, WSL2).
+   - In PowerShell, refresh PATH first: `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
+   - Read UTF-8 files with Bash `cat` or the Read tool, **not** PowerShell 5.1 `Get-Content` (mojibake; DEFENSE_NOTES C-1).
+   - Run modules locally with `PYTHONPATH=src` (`package = false`; Docker sets PYTHONPATH itself).
+4. Git: `origin` = github.com/himanshukalwar555/yubi-challenge-23BAI10418 (public). Commit email = GitHub noreply (repo-local
+   config). Keep the `Co-Authored-By: Claude` trailer (user decided). Never force-push. Push after every step (credentials cached).
 
-## Waiting on the user
-- **D-001** (docs/DECISIONS.md): settlement == maturity allowed (PR-7) or rejected? Needed before S6.
+## Waiting on the user (ask at the start of the next session)
+- **D-001** (DECISIONS): settlement == maturity → price it (PR-7) or reject? Currently REJECTED; `test_PR_7_*` is skipped with reason.
+  If the user says "price it": in `pricing.prepare`, allow S == M (one remaining flow on M with e = 0, so dirty = final flow and
+  clean = 100 when accrual is complete), unskip the test, add `S > M -> TermSheetError`.
+- **D-002** (DECISIONS): stub-period exponents (notional periods). Implemented provisionally; needs approval.
+- **D-003**: solver tol 1e-15 on the Decimal path (tighter than DESIGN). FYI only.
 - `SUBMISSION.md` header: full name, college, roll number.
-- Was the starter kit AI-generated? If yes, its `scripts/freeze_check.py` lint failure = a real AI_LOG entry.
+- Was the starter kit AI-generated? Its `freeze_check.py` lint failure and the `mkdir -p out` Makefile bug (C-6) would then be AI_LOG entries.
 - `AI_LOG.md` §2 "Where AI was NOT trusted": the user writes it.
 
-## Conventions decided so far (code)
-- All errors derive from `errors.PricingError`; `TermSheetError.rules` carries rule codes, and tests assert the code.
-- Public parse API: `schema.parse_term_sheet / load_term_sheet(s) / dump_term_sheet / parse_settlement`. Direct
-  `TermSheet(...)` construction raises pydantic's `ValidationError`, so use the parse functions at boundaries.
-- Decimals: never from float. JSON goes through `json.loads(parse_float=Decimal)`.
-- Accrual dates are unadjusted; `bdc` + `holidays` adjust payment dates only.
-- Amortization entries are strictly inside (issue, maturity), sum < face, and the remainder (balloon) is paid at maturity.
-  Whether amortization dates must coincide with coupon dates is checked in S5 (cashflows), not in the schema.
-- Live-defense material goes in `docs/DEFENSE_NOTES.md` (findings + user corrections). Flawed-AI code goes in `AI_LOG.md`.
+## Module map (src/yubi_pricing)
+schema (term sheet, JSON) → dates/daycount/calendars → schedule → cashflows → pricing (Decimal: `prepare`, `price`,
+`dirty_and_derivative`) → solver (rtsafe) → risk → curve (z-spread) → vector + engine (float64 batch) → elasticity →
+sample/cli/report/demo. Errors: `errors.py` (all derive from `PricingError`; `TermSheetError.rules` has rule codes).
+
+## Facts and numbers so far (all from commands actually run)
+- `make check`: 239 passed, 1 skipped (PR-7), about 2 min (Decimal Hypothesis tests + PR-8 on 10,000 bonds).
+- `make run` (Docker): 13.6 s with cached deps, demo 6.6 s. **Cold** `docker build` was 133 s in S0, so S15 must re-time a
+  fresh clone with no cache. Fix if needed: `uv sync --frozen --no-dev` in the Dockerfile (the demo needs only numpy + pydantic).
+- 2,000-bond probe (not a benchmark): Decimal `prepare` ~2.1 ms/bond dominates; vector maths is negligible. S14 must measure properly.
+
+## Remaining plan
+S13 adversarial table + oracle (QuantLib not installed; the `oracle` group is optional) + coverage → S14 benchmarks
+(`scripts/bench.py`, raw output in `docs/benchmarks/`) → S15 fresh-clone timing + `--no-dev` image → S16 docs (hard start 15:00) →
+S17 freeze (16:15). Stretch X1–X4 only after S16 is safe.
 
 ## Known risks
-- Cold `docker build` = 133 s of the 180 s `make run` budget. Fix in S15 (drop dev deps from the image).
-- Docker's disk image is on C: (about 23 GB free). Moving it to D:\DockerData via Docker Desktop settings is optional.
+- Cold Docker build time vs the 180 s budget (see above).
+- `make check` is now ~2 min; if it slows the loop, mark the 10k PR-8 test `slow` and run it in `make check` only. Don't drop it.
+- Docker's disk image is on C: (~23 GB free). Optional: move it to D:\DockerData in Docker Desktop settings.

@@ -69,9 +69,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: EL-1..EL-3 on synthetic data with known eps.
   _Done (0a9d0cb): `fit_elasticity`, `demand_at`, `yield_elasticity`, `optimal_quote`, `load_demand_csv`. 27 tests; all 5 seeds x 3 eps pass EL-1 (none dropped)._
 
-- [ ] **S12 — CLI, demo, report** (M, 40m) — `cli.py`, `demo.py`, `report.py`
+- [x] **S12 — CLI, demo, report** (M, 40m) — `cli.py`, `demo.py`, `report.py`
   Deliver: `python -m yubi_pricing.demo` : generates seeded sample portfolio (`data/sample/` produced by a generator script, not hand-typed), prices it, solves yields, risk, elasticity, runs a self-check of invariants, writes `out/results.csv`, `out/report.html` (static, no server), prints a summary. `make run` < 180 s.
   Tests: E2E-1, E2E-2.
+  _Done (24d5208): `cli.py` (run/generate), `demo.py`, `report.py`, `sample.py`; `data/sample/` committed (generator reproduces it byte for byte). `make run` via Docker = 13.6 s with cached deps (cold build was 133 s in S0: re-time in S15). 239 passed, 1 skipped; `make check` ~2 min._
 
 - [ ] **S13 — Invariant & adversarial suite + oracle** (M, 40m) — `tests/`
   Deliver: Hypothesis property tests for every INVARIANTS ID; adversarial/edge table; QuantLib oracle tests (`tests/oracle/`, skipped if not installed) on >= 2,000 random bonds; coverage report.
@@ -114,3 +115,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:23 | S9 | DONE: curve + z-spread; CV-1..3 green; linear-zero negative-forward caveat documented | 134a0f3 |
 | 2026-12-06 03:30 | S10 | DONE: batch engine; PR-8 (10k), BT-1..4 green. Cut line (13:00) met early | 4eadfee |
 | 2026-12-06 03:33 | S11 | DONE: elasticity + bootstrap CI + guarded quote; EL-1..3 green | 0a9d0cb |
+| 2026-12-06 03:41 | S12 | DONE: demo + report + CLI; make run (Docker) works in 13.6 s cached; E2E-1/2 green | 24d5208 |
