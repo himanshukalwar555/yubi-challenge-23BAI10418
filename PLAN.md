@@ -11,6 +11,7 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 - [ ] **S0 — Scaffold & reproducible env** (M, 20m)
   Deliver: `uv lock` succeeds with the pins in `pyproject.toml` (fix any pin that does not resolve, keep exact `==`), commit `uv.lock`; `make check` runs green on the smoke test; `docker build` works; `.vscode` picks `.venv`.
   Accept: clean clone -> `make setup && make check` passes.
+  _Partial (b5a0bf1): uv.lock committed, lint+mypy+pytest green via uv. BLOCKED: make + Docker not installed -> `make check` / `docker build` unverified._
 
 - [ ] **S1 — Schema & errors** (M, 20m) — `schema.py`, `errors.py`
   Deliver: frozen pydantic models `TermSheet`, `Settlement`, enums (DayCount, Freq, BDC, Compounding, CouponType); typed exceptions; strict validation (maturity > issue, rate bounds, face > 0, etc.). JSON load/dump.
@@ -88,3 +89,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 ## Progress log (append one line per session)
 | Date/time IST | Step | Result | Commit |
 |---|---|---|---|
+| 2026-12-06 01:06 | S0 | PARTIAL: uv.lock + check green via uv; make/docker build blocked (tools not installed) | b5a0bf1 |
