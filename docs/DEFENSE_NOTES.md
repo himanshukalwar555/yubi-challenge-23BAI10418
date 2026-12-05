@@ -29,6 +29,7 @@ corrected the AI. Real events only, newest last. (Flawed-AI *code* goes in `AI_L
 | F-20 | S10 | The float and Decimal paths share the *same* `prepare()` output (cash flows, exponents), converted Decimal->float once. | PR-8 then isolates arithmetic error (exp/log1p rounding), not schedule logic, and still reaches rel <= 1e-9 on 10,000 mixed bonds. | `engine.py::build_arrays`, `test_PR_8_*` |
 | F-21 | S10 | Near the lower bracket end the float price overflows to +inf ((1+y/12)^-360 with base 0.01). Only the sign of g is used there, and a NaN Newton step falls back to bisection. | Overflow is silenced *only* inside the solver, with an explanation. Final results are always finite or flagged per row. | `vector.py::solve_yields` |
 | F-22 | S10 | Measured bottleneck (2,000-bond probe, not a benchmark): Decimal `prepare` ~2.1 ms/bond vs negligible vector math. | Matches DESIGN §8: the 10x lever is schedule caching keyed by term-sheet signature (X3) plus process-parallel `prepare`. Real numbers come in S14. | `docs/benchmarks/` (S14) |
+| F-23 | S11 | **Elasticity exactly 1 is a numerical knife-edge.** Noise-free data with eps = 1 fits as 1 ± 1e-15, and `c*eps/(eps-1)` would then quote an absurd price. | `optimal_quote` treats eps <= 1 + 1e-9 as "no interior optimum". A stricter rule worth discussing live: require the whole bootstrap CI above 1 before quoting. | `test_EL_3_*`, `elasticity.py::optimal_quote` |
 
 ## B. Times the user corrected the AI / the AI was wrong (non-code)
 
