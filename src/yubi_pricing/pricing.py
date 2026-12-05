@@ -1,0 +1,159 @@
+"""Scalar reference pricer in exact Decimal arithmetic (DESIGN section 3, D-002).
+
+Notation: settlement ``S``; current period ``[P, N)`` with ``P <= S < N``; future flows
+``CF_k`` (per 100 face) on unadjusted coupon dates ``d_k > S``; frequency ``f``.
+
+Exponents (notional coupon periods from S to each flow, D-002):
+    L_j = f * DCF_ICMA(period_j)        exactly 1 for a regular period
+    w   = DCF(S, N) / DCF(P, N) * L_1   (DCF in the bond's day count)
+    e_k = w + L_2 + ... + L_k           (= w + k - 1 when all periods are regular)
+
+Discount factor by compounding mode (``t_k = e_k / f`` years):
+    PERIODIC (street) (1 + y/f)^-e_k   ANNUAL (1 + y)^-t_k   CONTINUOUS exp(-y t_k)
+    SIMPLE   1 / (1 + y DCF(S, N)), only when a single flow remains
+Zero-coupon: one flow of 100 with ``t = DCF(S, M)``, ``e = f t`` (closed form, PR-6).
+
+Accrued = O * c * DCF(P, S) per 100 face; Clean = Dirty - Accrued.
+Rounding rule: dirty and accrued are quantized to 20 decimal places
+(ROUND_HALF_EVEN), so ``clean + accrued == dirty`` holds exactly (PR-4).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass
+from decimal import ROUND_HALF_EVEN, Context, Decimal, DivisionByZero, InvalidOperation, Overflow
+
+from yubi_pricing.cashflows import build_cashflows
+from yubi_pricing.daycount import IcmaPeriod, year_fraction
+from yubi_pricing.errors import DayCountError, TermSheetError
+from yubi_pricing.numeric import DEC, ONE, ZERO
+from yubi_pricing.schema import Compounding, CouponType, DayCount, TermSheet
+
+HUNDRED = Decimal(100)
+QUANTUM = Decimal("1e-20")
+_QCTX = Context(
+    prec=60, rounding=ROUND_HALF_EVEN, traps=[InvalidOperation, DivisionByZero, Overflow]
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Prepared:
+    """Yield-independent pricing inputs for one bond at one settlement date."""
+
+    amounts: tuple[Decimal, ...]  # future cash flows per 100 face
+    exponents: tuple[Decimal, ...]  # e_k, notional coupon periods from S
+    frequency: int
+    compounding: Compounding
+    accrued: Decimal  # per 100 face, unrounded
+    simple_time: Decimal  # DCF(S, N): years to the next flow (SIMPLE mode)
+
+
+@dataclass(frozen=True, slots=True)
+class PriceResult:
+    dirty: Decimal
+    clean: Decimal
+    accrued: Decimal
+
+
+def _invalid(rule: str, message: str) -> TermSheetError:
+    return TermSheetError(message, (rule,))
+
+
+def prepare(ts: TermSheet, settlement: dt.date) -> Prepared:
+    """Cash flows, exponents and accrued interest for ``ts`` settled on ``settlement``."""
+    if settlement < ts.issue_date:
+        raise _invalid("settlement_before_issue", f"settlement {settlement} before issue")
+    if settlement >= ts.maturity_date:  # D-001 pending: S == M is rejected for now
+        raise _invalid(
+            "settlement_not_before_maturity", f"settlement {settlement} not before maturity"
+        )
+    f = int(ts.frequency)
+    scale = DEC.divide(HUNDRED, ts.face)
+    flows = build_cashflows(ts).flows
+
+    if ts.coupon_type is CouponType.ZERO:
+        t = _zero_time(ts, settlement)
+        return Prepared((HUNDRED,), (DEC.multiply(Decimal(f), t),), f, ts.compounding, ZERO, t)
+
+    future = [cf for cf in flows if cf.period.end > settlement]
+    if ts.compounding is Compounding.SIMPLE and len(future) > 1:
+        raise _invalid(
+            "simple_compounding_multiple_flows", "SIMPLE yield needs a single remaining flow"
+        )
+    first = future[0].period
+    dc, eom = ts.day_count, ts.eom
+    to_next = year_fraction(settlement, first.end, dc, eom=eom, icma=first.icma)
+    whole = year_fraction(first.start, first.end, dc, eom=eom, icma=first.icma)
+    if whole == 0:
+        raise DayCountError(f"zero-length period {first.start}..{first.end} under {dc}")
+    exponents: list[Decimal] = []
+    e = DEC.multiply(
+        DEC.divide(to_next, whole), _notional_length(first.start, first.end, first.icma, f)
+    )
+    for i, cf in enumerate(future):
+        if i > 0:
+            e = DEC.add(e, _notional_length(cf.period.start, cf.period.end, cf.period.icma, f))
+        exponents.append(e)
+    accrued_dcf = year_fraction(first.start, settlement, dc, eom=eom, icma=first.icma)
+    accrued = DEC.multiply(
+        DEC.multiply(DEC.multiply(future[0].outstanding, ts.coupon_rate), accrued_dcf), scale
+    )
+    amounts = tuple(DEC.multiply(cf.amount, scale) for cf in future)
+    return Prepared(amounts, tuple(exponents), f, ts.compounding, accrued, to_next)
+
+
+def _notional_length(start: dt.date, end: dt.date, icma: IcmaPeriod, f: int) -> Decimal:
+    """``f * DCF_ICMA(start, end)``: length in notional coupon periods (1 if regular)."""
+    return DEC.multiply(Decimal(f), year_fraction(start, end, DayCount.ACT_ACT_ICMA, icma=icma))
+
+
+def _zero_time(ts: TermSheet, settlement: dt.date) -> Decimal:
+    """``DCF(S, M)``; for ACT/ACT ICMA, summed over the schedule's periods."""
+    if ts.day_count is not DayCount.ACT_ACT_ICMA:
+        return year_fraction(settlement, ts.maturity_date, ts.day_count, eom=ts.eom)
+    total = ZERO
+    for cf in build_cashflows(ts).schedule.periods:
+        if cf.end > settlement:
+            start = max(cf.start, settlement)
+            total = DEC.add(total, year_fraction(start, cf.end, ts.day_count, icma=cf.icma))
+    return total
+
+
+def discount_factor(prep: Prepared, y: Decimal, e: Decimal) -> Decimal:
+    """Discount factor for exponent ``e`` at yield ``y`` (see module docstring)."""
+    f = Decimal(prep.frequency)
+    mode = prep.compounding
+    if mode is Compounding.CONTINUOUS:
+        return DEC.exp(DEC.minus(DEC.multiply(y, DEC.divide(e, f))))
+    if mode is Compounding.SIMPLE:
+        base = DEC.add(ONE, DEC.multiply(y, prep.simple_time))
+        _check_base(base, y)
+        return DEC.divide(ONE, base)
+    if mode is Compounding.ANNUAL:
+        base, power = DEC.add(ONE, y), DEC.divide(e, f)
+    else:
+        base, power = DEC.add(ONE, DEC.divide(y, f)), e
+    _check_base(base, y)
+    return DEC.power(base, DEC.minus(power))
+
+
+def _check_base(base: Decimal, y: Decimal) -> None:
+    if base <= 0:
+        raise _invalid("yield_out_of_domain", f"yield {y} makes the compounding base {base} <= 0")
+
+
+def dirty_price(prep: Prepared, y: Decimal) -> Decimal:
+    """``Dirty(y) = sum_k CF_k * DF(y, e_k)`` per 100 face (unrounded)."""
+    total = ZERO
+    for amount, e in zip(prep.amounts, prep.exponents, strict=True):
+        total = DEC.add(total, DEC.multiply(amount, discount_factor(prep, y, e)))
+    return total
+
+
+def price(ts: TermSheet, settlement: dt.date, y: Decimal) -> PriceResult:
+    """Dirty, clean and accrued per 100 face, quantized to 20 dp (PR-4 exact)."""
+    prep = prepare(ts, settlement)
+    dirty = dirty_price(prep, y).quantize(QUANTUM, context=_QCTX)
+    accrued = prep.accrued.quantize(QUANTUM, context=_QCTX)
+    return PriceResult(dirty=dirty, clean=_QCTX.subtract(dirty, accrued), accrued=accrued)

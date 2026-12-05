@@ -9,3 +9,10 @@ Template: **D-00N · date · title** — Context · Options · Choice · Consequ
 - Proposed: (a)/(c), the same thing: PR-7 is the more specific rule, and a bond settling on its redemption date still has a cash flow to price. Nothing implemented yet: settlement-vs-term-sheet checks belong to S6 (`pricing.py`).
 - Consequence: S6 tests will include `test_PR_7_*` (S == M) and an adversarial `S > M -> TermSheetError` test.
 
+
+**D-002 · 2026-12-06 · Discount exponents for stub (irregular) periods — IMPLEMENTED PROVISIONALLY, needs user approval**
+- Context: DESIGN §3 sets `w = DCF(S,N)/DCF(P,N)` and `e_k = w + (k-1)`. For regular periods this is the street convention. For an irregular period it is wrong: at the issue date of a long first stub (about 1.4 notional periods) it gives `e_1 = 1.0`, and a final stub of length 0.3 periods would still count as a full period.
+- Options: (a) keep DESIGN (wrong for stubs); (b) exponents = notional coupon periods from S to each pay date: `L_j = f * DCF_ICMA(period_j)` (exactly 1 for a regular period), `w = [DCF(S,N)/DCF(P,N)] * L_1`, `e_k = w + L_2 + ... + L_k`.
+- Choice (provisional): (b). It equals DESIGN exactly whenever all periods are regular (L = 1), so PR-3/PR-6/RK tests are unaffected, and it matches the market (ICMA) treatment of odd coupons. Reverting means setting every `L_j = 1` in `pricing.py::prepare`.
+- Also in S6, documented in `pricing.py`: SIMPLE compounding is defined only when one cash flow remains (DESIGN says "n = 1"); otherwise `TermSheetError("simple_compounding_multiple_flows")`. ANNUAL and CONTINUOUS use `t_k = e_k / f` years.
+- Consequence: tests `test_D002_long_first_stub_exponent` and `test_D002_short_last_stub_exponent` pin the behaviour.
