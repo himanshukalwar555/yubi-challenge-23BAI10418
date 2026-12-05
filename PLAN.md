@@ -59,9 +59,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: CV-1..CV-3.
   _Done (134a0f3): `ZeroCurve`, `load_curve_csv`, `price_from_curve`, `z_spread`. CV-1 holds for linear-on-zero only on non-inverted segments (counterexample test, DEFENSE F-17). 197 passed, 1 skipped._
 
-- [ ] **S10 — Vectorised batch engine** (M, 45m) — `engine.py`
+- [x] **S10 — Vectorised batch engine** (M, 45m) — `engine.py`
   Deliver: pads cash flows to (N x Kmax) arrays + mask; vectorised price, yield (masked Newton/bisect), duration, convexity; chunking; optional `ProcessPoolExecutor`.
   Tests: BT-1..BT-4, PR-8 parity vs Decimal reference.
+  _Done (4eadfee): `engine.run_batch` / `price_batch` + `vector.py` kernels. PR-8 on 10,000 bonds green. Probe (2,000 bonds, not a benchmark): Decimal `prepare` ~2.1 ms/bond dominates, so schedule caching (X3) is the 10x lever. `make check` ~96 s. 208 passed, 1 skipped._
 
 - [ ] **S11 — Demand elasticity** (S, 40m) — `elasticity.py`
   Deliver: log-log OLS fit of demand vs price with seeded bootstrap CI; `demand_at(price)`; point elasticity w.r.t. yield; guarded markup-optimal quote (only if eps > 1). See DESIGN §6.
@@ -110,3 +111,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:17 | S7 | DONE: rtsafe solver; PR-1, SV-1..3 green; AI-003 (zero-length 30/360 period) found by Hypothesis + fixed | b975fe6 |
 | 2026-12-06 03:20 | S8 | DONE: analytic risk + bump check; RK-1..4 green | 63111e7 |
 | 2026-12-06 03:23 | S9 | DONE: curve + z-spread; CV-1..3 green; linear-zero negative-forward caveat documented | 134a0f3 |
+| 2026-12-06 03:30 | S10 | DONE: batch engine; PR-8 (10k), BT-1..4 green. Cut line (13:00) met early | 4eadfee |
