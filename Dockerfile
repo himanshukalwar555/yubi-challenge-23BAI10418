@@ -4,6 +4,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.5.5 /uv /usr/local/bin/uv
 
 ENV UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
+    UV_PYTHON_DOWNLOADS=never \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONHASHSEED=0 \
     PYTHONUNBUFFERED=1 \
@@ -13,7 +14,7 @@ ENV UV_LINK_MODE=copy \
 WORKDIR /app
 
 # Dependencies first (layer cache); lockfile is the source of truth
-COPY pyproject.toml uv.lock ./
+COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen
 
 COPY src ./src

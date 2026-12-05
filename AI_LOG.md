@@ -6,7 +6,7 @@
 | Tool | Version / model | Used for |
 |---|---|---|
 | Claude (claude.ai chat) | Claude Sonnet 5.5 | Architecture, design, invariant list, plan, review |
-| Claude Code (VS Code extension) | _fill in_ | Implementation, tests, refactors |
+| Claude Code (VS Code extension) | Claude Opus 5.5 (claude-opus-5-5) | Implementation, tests, refactors |
 | _other (Copilot, etc.)_ | | |
 
 ## 2. Where AI was NOT trusted (human-owned decisions)

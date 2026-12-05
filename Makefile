@@ -1,6 +1,6 @@
 .PHONY: setup check lint typecheck test test-oracle bench run docker-build wordcount freeze-check clean
 
-IMAGE := yubi-pricing:latest
+IMAGE := yubi-pricing:0.1.0
 
 setup:
 	uv sync --frozen
@@ -33,10 +33,10 @@ run: docker-build
 	docker run --rm -v "$(CURDIR)/out:/app/out" $(IMAGE)
 
 wordcount:
-	python3 scripts/wordcount.py SUBMISSION.md
+	uv run python scripts/wordcount.py SUBMISSION.md
 
 freeze-check:
-	python3 scripts/freeze_check.py
+	uv run python scripts/freeze_check.py
 
 clean:
 	rm -rf out .pytest_cache .mypy_cache .ruff_cache .hypothesis

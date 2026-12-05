@@ -25,8 +25,17 @@ def check(ok: bool, msg: str) -> None:
 
 
 # Required files
-for f in ["README.md", "SUBMISSION.md", "AI_LOG.md", "Dockerfile", "Makefile",
-          "pyproject.toml", "uv.lock", "src", "tests"]:
+for f in [
+    "README.md",
+    "SUBMISSION.md",
+    "AI_LOG.md",
+    "Dockerfile",
+    "Makefile",
+    "pyproject.toml",
+    "uv.lock",
+    "src",
+    "tests",
+]:
     check((ROOT / f).exists(), f"exists: {f}")
 
 # Pinning
@@ -53,7 +62,10 @@ check("[Full Name]" not in sub and "[SHA]" not in sub, "SUBMISSION.md header pla
 
 # AI log has at least one real entry
 ai = (ROOT / "AI_LOG.md").read_text(encoding="utf-8")
-check(len(re.findall(r"\*\*ID:\*\* AI-\d+", ai)) >= 2, "AI_LOG.md has >= 1 real entry (beyond template)")
+check(
+    len(re.findall(r"\*\*ID:\*\* AI-\d+", ai)) >= 2,
+    "AI_LOG.md has >= 1 real entry (beyond template)",
+)
 
 print()
 print("FREEZE CHECK:", "ALL GOOD" if not failures else f"{len(failures)} FAILURE(S)")
