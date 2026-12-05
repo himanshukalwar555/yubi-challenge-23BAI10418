@@ -41,7 +41,7 @@
 **Lesson:** On Windows, never write repo files with default text-mode newline handling. Review `git diff --stat` for unexpectedly large diffs, and assert that scripted replacements actually matched.
 
 **ID:** AI-002
-**Date/time IST:** 2026-12-06 03:20
+**Date/time IST:** 2026-12-06 03:03
 **Tool:** Claude Code (Claude Opus 5.5)
 **Step / file:** S2 / `tests/test_daycount.py::test_DC_3_additivity`
 **What the AI generated:** An additivity property test `DCF(a,b) + DCF(b,c) == DCF(a,c)` with a fixed *absolute* tolerance of `1e-25`, assuming 28-digit Decimal results are accurate to ~1e-28 in absolute terms.

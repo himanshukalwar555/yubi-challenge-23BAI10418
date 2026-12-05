@@ -24,9 +24,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: DC-1..DC-5 incl. leap years, Feb end-of-month cases.
   _Done (27958fb): + `dates.py` (add_months, EOM), `numeric.py` (explicit Decimal context). 15-row golden table (ISDA memo + hand), property tests DC-2/3/5, DC-4 table. Hypothesis derandomized._
 
-- [ ] **S3 — Calendars & business-day adjustment** (M, 25m) — `calendars.py`
+- [x] **S3 — Calendars & business-day adjustment** (M, 25m) — `calendars.py`
   Deliver: `Calendar` protocol; weekends-only + explicit-holiday-set calendars (holidays are *input data*, not hardcoded in logic); Following / Modified Following / Preceding / None.
   Tests: SCH-3, adjust is idempotent.
+  _Done (478c3c4): `HolidayCalendar` (weekend set + holiday set from term sheet), `adjust()`; SCH-3 property + per-BDC tables; 91 tests green._
 
 - [ ] **S4 — Schedule generation** (M, 40m) — `schedule.py`
   Deliver: backward generation from maturity, EOM rule, short/long first & last stubs, unadjusted + adjusted dates, accrual period list.
@@ -95,4 +96,5 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 01:06 | S0 | PARTIAL: uv.lock + check green via uv; make/docker build blocked (tools not installed) | 1c584ba |
 | 2026-12-06 02:30 | S0 | DONE: make check green (fresh clone too); docker build OK, cold 133 s (risk vs 180 s make run, revisit in S15) | 4de4763 |
 | 2026-12-06 03:00 | S1 | DONE: schema + errors + JSON; PR-10 table (29 rules) green; D-001 opened | 3ff0178 |
-| 2026-12-06 03:25 | S2 | DONE: 6 day counts, ICMA stubs via anchored reference periods; 76 tests green | 27958fb |
+| 2026-12-06 03:04 | S2 | DONE: 6 day counts, ICMA stubs via anchored reference periods; 76 tests green | 27958fb |
+| 2026-12-06 03:05 | S3 | DONE: calendars + BDC adjust, SCH-3 property test | 478c3c4 |
