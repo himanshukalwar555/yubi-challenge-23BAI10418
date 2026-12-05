@@ -29,9 +29,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: SCH-3, adjust is idempotent.
   _Done (478c3c4): `HolidayCalendar` (weekend set + holiday set from term sheet), `adjust()`; SCH-3 property + per-BDC tables; 91 tests green._
 
-- [ ] **S4 — Schedule generation** (M, 40m) — `schedule.py`
+- [x] **S4 — Schedule generation** (M, 40m) — `schedule.py`
   Deliver: backward generation from maturity, EOM rule, short/long first & last stubs, unadjusted + adjusted dates, accrual period list.
   Tests: SCH-1..SCH-5, stub edge cases, Feb-29 maturity, 31st-of-month.
+  _Done (e3f4aea): `generate_schedule(ts) -> Schedule(dates, periods)`; periods carry pay_date, regular flag, ICMA context (explicit anchor). Short first stub implicit; long first / any last stub via explicit dates. 125 tests green._
 
 - [ ] **S5 — Cash flows** (M, 30m) — `cashflows.py`
   Deliver: fixed, zero-coupon, amortizing (with balloon) flows; outstanding-principal tracking. Floating/step-up = X.
@@ -98,3 +99,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:00 | S1 | DONE: schema + errors + JSON; PR-10 table (29 rules) green; D-001 opened | 3ff0178 |
 | 2026-12-06 03:04 | S2 | DONE: 6 day counts, ICMA stubs via anchored reference periods; 76 tests green | 27958fb |
 | 2026-12-06 03:05 | S3 | DONE: calendars + BDC adjust, SCH-3 property test | 478c3c4 |
+| 2026-12-06 03:08 | S4 | DONE: schedule + stubs + EOM; ICMA anchor fix; SCH-1..5 green | e3f4aea |
