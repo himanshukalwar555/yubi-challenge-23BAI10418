@@ -34,9 +34,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: SCH-1..SCH-5, stub edge cases, Feb-29 maturity, 31st-of-month.
   _Done (e3f4aea): `generate_schedule(ts) -> Schedule(dates, periods)`; periods carry pay_date, regular flag, ICMA context (explicit anchor). Short first stub implicit; long first / any last stub via explicit dates. 125 tests green._
 
-- [ ] **S5 — Cash flows** (M, 30m) — `cashflows.py`
+- [x] **S5 — Cash flows** (M, 30m) — `cashflows.py`
   Deliver: fixed, zero-coupon, amortizing (with balloon) flows; outstanding-principal tracking. Floating/step-up = X.
   Tests: CF-1..CF-3.
+  _Done (aaa20c7): `build_cashflows(ts) -> CashFlowSet(schedule, flows)`; unrounded Decimal amounts; amortization must fall on coupon dates. 135 tests green._
 
 - [ ] **S6 — Scalar reference pricer (Decimal)** (M, 40m) — `pricing.py`
   Deliver: dirty/clean/accrued from yield, per DESIGN §3 (street/periodic, simple, annual, continuous). Explicit rounding rules.
@@ -100,3 +101,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:04 | S2 | DONE: 6 day counts, ICMA stubs via anchored reference periods; 76 tests green | 27958fb |
 | 2026-12-06 03:05 | S3 | DONE: calendars + BDC adjust, SCH-3 property test | 478c3c4 |
 | 2026-12-06 03:08 | S4 | DONE: schedule + stubs + EOM; ICMA anchor fix; SCH-1..5 green | e3f4aea |
+| 2026-12-06 03:09 | S5 | DONE: fixed/zero/amortizing cash flows; CF-1..3 property tests | aaa20c7 |
