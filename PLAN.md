@@ -54,9 +54,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: RK-1..RK-4.
   _Done (63111e7): `risk()`, `risk_from_prepared()`, `bump_risk(h=1bp)`; all 4 compounding modes. 179 passed, 1 skipped (PR-7). `make check` now ~45 s (Decimal Hypothesis tests)._
 
-- [ ] **S9 — Curve, z-spread, price-from-curve** (S, 30m) — `curve.py`
+- [x] **S9 — Curve, z-spread, price-from-curve** (S, 30m) — `curve.py`
   Deliver: zero curve from tenor/rate CSV, linear-on-zero & log-linear-on-DF interpolation, DF, price-from-curve(+spread), z-spread solver.
   Tests: CV-1..CV-3.
+  _Done (134a0f3): `ZeroCurve`, `load_curve_csv`, `price_from_curve`, `z_spread`. CV-1 holds for linear-on-zero only on non-inverted segments (counterexample test, DEFENSE F-17). 197 passed, 1 skipped._
 
 - [ ] **S10 — Vectorised batch engine** (M, 45m) — `engine.py`
   Deliver: pads cash flows to (N x Kmax) arrays + mask; vectorised price, yield (masked Newton/bisect), duration, convexity; chunking; optional `ProcessPoolExecutor`.
@@ -108,3 +109,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:13 | S6 | DONE*: Decimal pricer; PR-2..6, PR-9 green; PR-7 skipped (D-001); D-002 provisional | b99956e |
 | 2026-12-06 03:17 | S7 | DONE: rtsafe solver; PR-1, SV-1..3 green; AI-003 (zero-length 30/360 period) found by Hypothesis + fixed | b975fe6 |
 | 2026-12-06 03:20 | S8 | DONE: analytic risk + bump check; RK-1..4 green | 63111e7 |
+| 2026-12-06 03:23 | S9 | DONE: curve + z-spread; CV-1..3 green; linear-zero negative-forward caveat documented | 134a0f3 |
