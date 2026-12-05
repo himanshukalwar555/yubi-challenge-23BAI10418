@@ -14,9 +14,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   _Partial (1c584ba): uv.lock committed, lint+mypy+pytest green via uv. BLOCKED: make + Docker not installed -> `make check` / `docker build` unverified._
   _Done (verified on the same tree as 4de4763): `make check` green; fresh clone `make setup && make check` green in 17.9 s; `make docker-build` OK, cold cache 133.3 s (image 654 MB). GitHub remote `origin` added (empty repo; history rewritten pre-push to the noreply email, SHAs updated)._
 
-- [ ] **S1 — Schema & errors** (M, 20m) — `schema.py`, `errors.py`
+- [x] **S1 — Schema & errors** (M, 20m) — `schema.py`, `errors.py`
   Deliver: frozen pydantic models `TermSheet`, `Settlement`, enums (DayCount, Freq, BDC, Compounding, CouponType); typed exceptions; strict validation (maturity > issue, rate bounds, face > 0, etc.). JSON load/dump.
   Tests: invalid-input table (every rule has a test). Invariants: PR-10.
+  _Done (3ff0178): 44 tests green; 29-row PR-10 table asserting rule codes; JSON parsed with parse_float=Decimal (see DEFENSE_NOTES F-1/F-2). Open question D-001 (settlement == maturity) for S6._
 
 - [ ] **S2 — Day counts** (M, 30m) — `daycount.py`
   Deliver: ACT/360, ACT/365F, 30/360 US, 30E/360, ACT/ACT ISDA, ACT/ACT ICMA (needs period context). `year_fraction(d1, d2, dc, ctx)`.
@@ -92,3 +93,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 |---|---|---|---|
 | 2026-12-06 01:06 | S0 | PARTIAL: uv.lock + check green via uv; make/docker build blocked (tools not installed) | 1c584ba |
 | 2026-12-06 02:30 | S0 | DONE: make check green (fresh clone too); docker build OK, cold 133 s (risk vs 180 s make run, revisit in S15) | 4de4763 |
+| 2026-12-06 03:00 | S1 | DONE: schema + errors + JSON; PR-10 table (29 rules) green; D-001 opened | 3ff0178 |

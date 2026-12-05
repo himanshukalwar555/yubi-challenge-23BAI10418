@@ -5,7 +5,7 @@ Hard deadline: **Sunday 2026-12-06, 17:00 IST**. No commits after that. Internal
 Grading: Correctness & invariants 35% · Engineering rigor 25% · Performance/quant depth 20% · Live defense 20%.
 
 ## 0. Session protocol (follow literally, every session)
-1. Read, in this order: `CLAUDE.md` → `PLAN.md` → `docs/DESIGN.md` → `docs/INVARIANTS.md` → `docs/DECISIONS.md` (if it exists).
+1. Read, in this order: `CLAUDE.md` → `PLAN.md` → `docs/DESIGN.md` → `docs/INVARIANTS.md` → `docs/DECISIONS.md` (if it exists) → `docs/HANDOFF.md` (session-to-session state; overwrite it at session end).
 2. Find the **first unchecked step** in `PLAN.md`. Work on that step only. Do not jump ahead, do not start "nice to haves".
 3. **Tests first**: write the tests for the step from `docs/INVARIANTS.md`, watch them fail, then implement.
 4. Run `make check` (ruff + mypy + pytest). A step is done only when it is green.
