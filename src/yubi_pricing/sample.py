@@ -24,7 +24,7 @@ import numpy as np
 
 from yubi_pricing.dates import add_months
 from yubi_pricing.pricing import price
-from yubi_pricing.schema import dump_term_sheet, parse_term_sheet
+from yubi_pricing.schema import TermSheet, dump_term_sheet, parse_term_sheet
 
 SETTLEMENT = dt.date(2026, 12, 7)  # fixed demo settlement date (never "today": determinism)
 DAY_COUNTS = ["30/360 US", "30E/360", "ACT/360", "ACT/365F", "ACT/ACT ISDA", "ACT/ACT ICMA"]
@@ -83,6 +83,12 @@ def _demand_csv(seed: int, n: int = 250) -> str:
     p = rng.uniform(96.0, 104.0, n)
     q = 5_000_000.0 * (p / 100.0) ** (-TRUE_ELASTICITY) * np.exp(rng.normal(0.0, 0.08, n))
     return "price,quantity\n" + "".join(f"{a:.4f},{b:.2f}\n" for a, b in zip(p, q, strict=True))
+
+
+def make_portfolio(seed: int, n_bonds: int) -> list[TermSheet]:
+    """Seeded random term sheets (same generator as the sample data set)."""
+    rng = random.Random(seed)
+    return [parse_term_sheet(_term_sheet(rng, i)) for i in range(n_bonds)]
 
 
 def generate(out_dir: Path, *, seed: int = 20261206, n_bonds: int = 400) -> None:

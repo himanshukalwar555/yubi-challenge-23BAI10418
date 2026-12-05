@@ -1,0 +1,56 @@
+{
+  "env": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "cpu_count": 12,
+    "ram_gb": 7.3,
+    "python": "3.12.7",
+    "numpy": "2.1.3",
+    "seed": 99,
+    "n_bonds": 2000,
+    "n_scalar": 200,
+    "avg_cash_flows_per_bond": 38.7
+  },
+  "scalar_decimal": {
+    "bonds_per_s": 64.47765671696796,
+    "latency_ms_p50": 5.686950171366334,
+    "latency_ms_p95": 66.99994496302678,
+    "latency_ms_p99": 116.97033079806715
+  },
+  "stages_single_process": {
+    "decimal_prepare_s": 2.3432271000929177,
+    "vector_build_and_solve_s": 0.4387958999723196,
+    "vector_bonds_per_s_excluding_prepare": 4557.927729329662
+  },
+  "batch": {
+    "batch_1_process": {
+      "median_s": 3.244822699809447,
+      "bonds_per_s": 616.3664967326106
+    },
+    "batch_4_processes": {
+      "median_s": 2.4999788999557495,
+      "bonds_per_s": 800.0067520711477
+    }
+  },
+  "solver_iterations_histogram": {
+    "1": 1,
+    "3": 10,
+    "4": 351,
+    "5": 906,
+    "6": 431,
+    "7": 56,
+    "8": 40,
+    "9": 4,
+    "11": 5,
+    "12": 9,
+    "13": 109,
+    "14": 71,
+    "15": 5,
+    "20": 1,
+    "49": 1
+  },
+  "solver_status_counts": {
+    "0": 2000
+  },
+  "errors_in_batch": 0
+}
