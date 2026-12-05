@@ -1,12 +1,12 @@
 # HANDOFF.md — state for the next session (overwrite at the end of every session)
 
-Last updated: 2026-12-06 03:56 IST, by Claude Code (overnight autonomous session while the user slept).
+Last updated: 2026-12-06 03:57 IST, by Claude Code (overnight autonomous session while the user slept).
 
 ## Start here
 1. Follow CLAUDE.md §0 (read CLAUDE → PLAN → DESIGN → INVARIANTS → DECISIONS → this file).
 2. **Next step = finish S15**: only `make freeze-check` is left, and it fails solely on the SUBMISSION.md header (needs the
-   user's name/college/roll). Then **S16 docs** (README, SUBMISSION.md <= 800 words from docs/BENCHMARKS.md + DEFENSE_NOTES,
-   AI_LOG final) and **S17 freeze**. S0–S14 are done. Optional before S16: solver initial guess (max 49 iterations seen) and X3 caching.
+   user's name/college/roll). Then **S16 docs**: README architecture is done; SUBMISSION.md is a DRAFT (691 words), and the user must review,
+   rewrite into their own words, fill the header, and confirm D-001/D-002 wording; AI_LOG §2 is the user's and **S17 freeze**. S0–S14 are done. Optional before S16: solver initial guess (max 49 iterations seen) and X3 caching.
 3. Environment works: uv 0.5.5, GNU make 4.4.1, Docker Desktop (engine 29.10.1, WSL2).
    - In PowerShell, refresh PATH first: `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
    - Read UTF-8 files with Bash `cat` or the Read tool, **not** PowerShell 5.1 `Get-Content` (mojibake; DEFENSE_NOTES C-1).

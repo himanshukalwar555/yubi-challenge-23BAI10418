@@ -122,3 +122,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:48 | S13 | DONE: traceability + QuantLib oracle (2,000) + coverage 97% | 94d0613 |
 | 2026-12-06 03:53 | S14 | DONE: benchmarks with env params; prepare is the bottleneck (72%) | fb26fa2 |
 | 2026-12-06 03:56 | S15 | PARTIAL: cold fresh-clone make run 111.7 s (<180); freeze-check blocked only on SUBMISSION header (user) | 514f50e |
+| 2026-12-06 03:57 | S16 | STARTED early (S15 blocked on user): README architecture + SUBMISSION.md DRAFT (691 words, header = user) | see git log |
