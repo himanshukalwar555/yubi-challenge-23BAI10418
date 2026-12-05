@@ -20,6 +20,8 @@ corrected the AI. Real events only, newest last. (Flawed-AI *code* goes in `AI_L
 | F-11 | S6 | **DESIGN's `w = DCF(S,N)/DCF(P,N)`, `e_k = w + k - 1` is wrong for stub periods.** At the issue date of a long first stub it discounts the first coupon over 1.0 period instead of ~1.75. | Exponent = notional coupon periods (`L_j = f*DCF_ICMA(period_j)`, exactly 1 when regular). Identical to DESIGN for regular bonds; logged as D-002. | `pricing.py::prepare`, `test_D002_*` |
 | F-12 | S6 | **PR-4 (`clean + accrued == dirty` exactly) is not automatic in Decimal.** Subtracting two 28-digit numbers with different exponents rounds again. | Explicit rounding rule: quantize dirty and accrued to 20 dp (ROUND_HALF_EVEN), then subtract in a 60-digit context, so the identity holds *exactly*. | `pricing.py::price`, `test_PR_4_*` |
 | F-13 | S6 | PR-9 is tested **across processes with different `PYTHONHASHSEED` values** (0, 1, 12345) on a bond with a holiday calendar, not just two calls in one process. | Proves the F-2 fix end to end. | `test_PR_9_byte_identical_across_hash_seeds` |
+| F-14 | S7 | **30/360 can give a real period zero length** (Jan-30..Jan-31). Hypothesis found a valid 1-day bond the pricer refused (AI-003). | The remaining fraction falls back to actual days. Good live-defense story: the property test found what the hand tables missed. | `test_zero_length_30_360_period_is_priced`, AI_LOG AI-003 |
+| F-15 | S7 | Solver tolerance 1e-15, not 1e-12 (D-003): dP/dy > 1000 for long bonds, so 1e-12 in yield is not 1e-12 in price. | Costs about one Newton iteration. | `solver.py` docstring |
 
 ## B. Times the user corrected the AI / the AI was wrong (non-code)
 

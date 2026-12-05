@@ -44,9 +44,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: PR-2..PR-7, PR-9; hand-computed textbook bonds in `tests/golden/`.
   _Done (b99956e) with 2 open items: PR-7 test skipped (reason: D-001 pending; S == M currently rejected); stub exponents per D-002 (provisional). `prepare()` -> `Prepared` (amounts, exponents) is reused by solver/risk/engine. 156 passed, 1 skipped._
 
-- [ ] **S7 — Yield solver** (M, 30m) — `solver.py`
+- [x] **S7 — Yield solver** (M, 30m) — `solver.py`
   Deliver: safeguarded Newton (rtsafe) with bisection fallback; bracketed; max 60 iterations; raises `SolverError` loudly.
   Tests: PR-1, SV-1..SV-3, price extremes, negative yields.
+  _Done (b975fe6): `solve_decreasing` (generic, reused for z-spread), `yield_from_price`, `yield_bracket`; `pricing.dirty_and_derivative`. Tol 1e-15 (D-003). AI-003 fixed here. 171 passed, 1 skipped (PR-7)._
 
 - [ ] **S8 — Risk measures** (M, 25m) — `risk.py`
   Deliver: Macaulay & modified duration, convexity, DV01, analytic; bump-and-reprice cross-check helper.
@@ -104,3 +105,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:08 | S4 | DONE: schedule + stubs + EOM; ICMA anchor fix; SCH-1..5 green | e3f4aea |
 | 2026-12-06 03:09 | S5 | DONE: fixed/zero/amortizing cash flows; CF-1..3 property tests | aaa20c7 |
 | 2026-12-06 03:13 | S6 | DONE*: Decimal pricer; PR-2..6, PR-9 green; PR-7 skipped (D-001); D-002 provisional | b99956e |
+| 2026-12-06 03:17 | S7 | DONE: rtsafe solver; PR-1, SV-1..3 green; AI-003 (zero-length 30/360 period) found by Hypothesis + fixed | b975fe6 |
