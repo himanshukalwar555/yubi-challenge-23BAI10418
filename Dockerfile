@@ -15,7 +15,8 @@ WORKDIR /app
 
 # Dependencies first (layer cache); lockfile is the source of truth
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --frozen
+# runtime only: the demo needs numpy + pydantic, not the dev tools (cold-build time vs 180 s budget)
+RUN uv sync --frozen --no-dev
 
 COPY src ./src
 COPY tests ./tests
