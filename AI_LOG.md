@@ -50,3 +50,14 @@
 **Fix:** Tolerance made relative to the context precision: `|sum - whole| <= 1e-26 * (1 + whole)`. That is still about 10^14 times tighter than the INVARIANTS Decimal tolerance (1e-12). Commit 27958fb.
 **Regression test:** `test_DC_3_additivity` (Hypothesis, derandomized via `tests/conftest.py`, so this example is now replayed on every run).
 **Lesson:** For Decimal/float tolerances, reason in significant digits (relative error), not absolute decimal places.
+
+**ID:** AI-003
+**Date/time IST:** 2026-12-06 03:17
+**Tool:** Claude Code (Claude Opus 5.5)
+**Step / file:** S6 / `src/yubi_pricing/pricing.py::prepare`
+**What the AI generated:** The remaining-period fraction `w = DCF(S,N) / DCF(P,N)` with a guard that *raised* `DayCountError` when `DCF(P,N) == 0`, on the assumption that a real coupon period never has zero day-count length.
+**How it was detected:** Hypothesis (S7 test `test_PR_1_yield_of_price_round_trip`) generated a valid 1-day bond, issued 2000-01-30 and maturing 2000-01-31, under 30/360 US. Its only period has 30/360 length 0 (the 31st counts as the 30th), so a valid term sheet could not be priced.
+**Technical diagnosis (root cause):** 30/360 conventions are not strictly monotone in calendar days: `DCF(30th, 31st) = 0`. The S6 tests drew bonds of 1 day to 40 years but never hit this pair; the solver tests' extra draws did.
+**Fix:** When the period's day-count length is 0, the remaining fraction is measured in actual days: `days(S,N)/days(P,N)`. Accrued stays `O*c*DCF(P,S)` = 0, consistent with the convention.
+**Regression test:** `tests/test_pricing.py::test_zero_length_30_360_period_is_priced`, plus the derandomized Hypothesis example database replays it.
+**Lesson:** "Can't happen" guards on valid input are bugs. Property tests with wide date ranges find convention corners that hand-written tables miss.

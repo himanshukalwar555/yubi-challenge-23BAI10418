@@ -26,8 +26,8 @@ from decimal import ROUND_HALF_EVEN, Context, Decimal, DivisionByZero, InvalidOp
 
 from yubi_pricing.cashflows import build_cashflows
 from yubi_pricing.daycount import IcmaPeriod, year_fraction
-from yubi_pricing.errors import DayCountError, TermSheetError
-from yubi_pricing.numeric import DEC, ONE, ZERO
+from yubi_pricing.errors import TermSheetError
+from yubi_pricing.numeric import DEC, ONE, ZERO, ratio
 from yubi_pricing.schema import Compounding, CouponType, DayCount, TermSheet
 
 HUNDRED = Decimal(100)
@@ -85,12 +85,14 @@ def prepare(ts: TermSheet, settlement: dt.date) -> Prepared:
     dc, eom = ts.day_count, ts.eom
     to_next = year_fraction(settlement, first.end, dc, eom=eom, icma=first.icma)
     whole = year_fraction(first.start, first.end, dc, eom=eom, icma=first.icma)
-    if whole == 0:
-        raise DayCountError(f"zero-length period {first.start}..{first.end} under {dc}")
+    if whole > 0:
+        remaining = DEC.divide(to_next, whole)
+    else:
+        # 30/360 can give a real period zero length (e.g. Jan-30..Jan-31: the 31st counts
+        # as the 30th). The fraction of the period left is then measured in actual days.
+        remaining = ratio((first.end - settlement).days, (first.end - first.start).days)
     exponents: list[Decimal] = []
-    e = DEC.multiply(
-        DEC.divide(to_next, whole), _notional_length(first.start, first.end, first.icma, f)
-    )
+    e = DEC.multiply(remaining, _notional_length(first.start, first.end, first.icma, f))
     for i, cf in enumerate(future):
         if i > 0:
             e = DEC.add(e, _notional_length(cf.period.start, cf.period.end, cf.period.icma, f))
@@ -157,3 +159,28 @@ def price(ts: TermSheet, settlement: dt.date, y: Decimal) -> PriceResult:
     dirty = dirty_price(prep, y).quantize(QUANTUM, context=_QCTX)
     accrued = prep.accrued.quantize(QUANTUM, context=_QCTX)
     return PriceResult(dirty=dirty, clean=_QCTX.subtract(dirty, accrued), accrued=accrued)
+
+
+def _df_and_slope(prep: Prepared, y: Decimal, e: Decimal) -> tuple[Decimal, Decimal]:
+    """``(DF, dDF/dy)``. PERIODIC: dDF/dy = -(e/f) DF / (1 + y/f); ANNUAL: -(e/f) DF / (1 + y);
+    CONTINUOUS: -(e/f) DF; SIMPLE: -t DF^2."""
+    df = discount_factor(prep, y, e)
+    f = Decimal(prep.frequency)
+    mode = prep.compounding
+    if mode is Compounding.SIMPLE:
+        return df, DEC.minus(DEC.multiply(prep.simple_time, DEC.multiply(df, df)))
+    years = DEC.divide(e, f)
+    if mode is Compounding.CONTINUOUS:
+        return df, DEC.minus(DEC.multiply(years, df))
+    base = DEC.add(ONE, y) if mode is Compounding.ANNUAL else DEC.add(ONE, DEC.divide(y, f))
+    return df, DEC.minus(DEC.divide(DEC.multiply(years, df), base))
+
+
+def dirty_and_derivative(prep: Prepared, y: Decimal) -> tuple[Decimal, Decimal]:
+    """``(Dirty(y), dDirty/dy)`` per 100 face; the slope is negative for positive flows."""
+    total, slope = ZERO, ZERO
+    for amount, e in zip(prep.amounts, prep.exponents, strict=True):
+        df, d = _df_and_slope(prep, y, e)
+        total = DEC.add(total, DEC.multiply(amount, df))
+        slope = DEC.add(slope, DEC.multiply(amount, d))
+    return total, slope

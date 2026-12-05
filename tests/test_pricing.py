@@ -270,3 +270,13 @@ def test_one_coupon_left() -> None:
     w = Decimal(106) / Decimal(184)
     expected = Decimal("102.5") / (Decimal("1.025") ** w)
     assert abs(price(ts, s, Decimal("0.05")).dirty - expected) < TOL
+
+
+def test_zero_length_30_360_period_is_priced() -> None:
+    # Hypothesis-found (AI-003): Jan-30..Jan-31 has 30/360 length 0 -> w = 0/0.
+    # A valid bond, so it must price.
+    ts = make_ts(
+        issue_date=D(2000, 1, 30), maturity_date=D(2000, 1, 31), frequency=1, day_count="30/360 US"
+    )
+    r = price(ts, D(2000, 1, 30), Decimal("0.05"))
+    assert r.accrued == 0 and 0 < r.dirty <= 100

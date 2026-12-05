@@ -16,3 +16,7 @@ Template: **D-00N · date · title** — Context · Options · Choice · Consequ
 - Choice (provisional): (b). It equals DESIGN exactly whenever all periods are regular (L = 1), so PR-3/PR-6/RK tests are unaffected, and it matches the market (ICMA) treatment of odd coupons. Reverting means setting every `L_j = 1` in `pricing.py::prepare`.
 - Also in S6, documented in `pricing.py`: SIMPLE compounding is defined only when one cash flow remains (DESIGN says "n = 1"); otherwise `TermSheetError("simple_compounding_multiple_flows")`. ANNUAL and CONTINUOUS use `t_k = e_k / f` years.
 - Consequence: tests `test_D002_long_first_stub_exponent` and `test_D002_short_last_stub_exponent` pin the behaviour.
+
+**D-003 · 2026-12-06 · Solver yield tolerance 1e-15 instead of 1e-12 — minor, tighter than DESIGN**
+- Context: DESIGN §3 sets the solver tolerance at 1e-12 on y. INVARIANTS PR-1 needs `price(yield(p)) == p` within the Decimal-path tolerance 1e-12 per 100, and dPrice/dy can exceed 1000 for long bonds, so a 1e-12 yield error could cost ~1e-9 in price.
+- Choice: `solver.TOL = 1e-15`. Newton converges quadratically, so this costs about one extra iteration; SV-3 (<= 60 iterations) is unaffected. The float batch engine (S10) may keep 1e-12 against its 1e-9 tolerance.
