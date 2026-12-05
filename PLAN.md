@@ -79,8 +79,9 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Accept: every ID in INVARIANTS.md maps to a `test_<ID>_*`; `make check` green.
   _Done (94d0613): `test_traceability.py` enforces ID + adversarial-row mapping; QuantLib oracle on 2,000 ICMA bullets (price < 1e-8, accrued < 1e-9; 1 documented convention divergence, F-26); `make coverage` = 97% (docs/benchmarks/coverage_2026-12-06.txt). 242 passed, 1 skipped. QuantLib installed locally via `uv sync --frozen --group oracle` (a plain `make setup` removes it; the oracle test then skips)._
 
-- [ ] **S14 — Benchmarks** (M, 25m) — `scripts/bench.py`
+- [x] **S14 — Benchmarks** (M, 25m) — `scripts/bench.py`
   Deliver: throughput (bonds/s) scalar vs vectorised vs multiprocess, p50/p95/p99 single-bond latency, solver iteration histogram, QuantLib parity stats. Raw output in `docs/benchmarks/`, summary in `docs/BENCHMARKS.md` **with environment parameters** (CPU, RAM, Python/NumPy versions, seed, N).
+  _Done (fb26fa2): `scripts/bench.py`, raw `docs/benchmarks/bench_n2000_seed99.json`, `docs/BENCHMARKS.md`. Scalar 64/s; batch 616/s (1 proc), 800/s (4 procs); vector kernels 4,558/s; prepare = 72% of batch time; max solver iterations 49 (investigate). QuantLib parity in the S13 oracle test. `make check` green (242 passed, 1 skipped)._
 
 - [ ] **S15 — Docker/repro hardening** (M, 20m)
   Deliver: `make run` verified from a **fresh clone** in a clean directory, timed < 180 s; no network needed at run time; `.dockerignore`; `make freeze-check` green.
@@ -118,3 +119,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:33 | S11 | DONE: elasticity + bootstrap CI + guarded quote; EL-1..3 green | 0a9d0cb |
 | 2026-12-06 03:41 | S12 | DONE: demo + report + CLI; make run (Docker) works in 13.6 s cached; E2E-1/2 green | 24d5208 |
 | 2026-12-06 03:48 | S13 | DONE: traceability + QuantLib oracle (2,000) + coverage 97% | 94d0613 |
+| 2026-12-06 03:53 | S14 | DONE: benchmarks with env params; prepare is the bottleneck (72%) | fb26fa2 |
