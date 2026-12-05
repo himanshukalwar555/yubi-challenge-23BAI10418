@@ -1,4 +1,4 @@
-.PHONY: setup check lint typecheck test test-oracle bench run docker-build wordcount freeze-check clean
+.PHONY: setup check coverage lint typecheck test test-oracle bench run docker-build wordcount freeze-check clean
 
 IMAGE := yubi-pricing:0.1.0
 
@@ -16,6 +16,9 @@ test:
 	uv run pytest -q
 
 check: lint typecheck test
+
+coverage:
+	uv run pytest -q --cov=yubi_pricing --cov-report=term-missing
 
 test-oracle:
 	uv sync --frozen --group oracle

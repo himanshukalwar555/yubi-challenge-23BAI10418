@@ -1,0 +1,34 @@
+........................................................................ [ 29%]
+.....................................................s.................. [ 59%]
+........................................................................ [ 88%]
+...........................                                              [100%]
+
+---------- coverage: platform win32, python 3.12.7-final-0 -----------
+Name                             Stmts   Miss  Cover   Missing
+--------------------------------------------------------------
+src\yubi_pricing\__init__.py         1      0   100%
+src\yubi_pricing\calendars.py       38      0   100%
+src\yubi_pricing\cashflows.py       43      0   100%
+src\yubi_pricing\cli.py            109     20    82%   51-52, 156-157, 183-198
+src\yubi_pricing\curve.py          100      2    98%   110, 127
+src\yubi_pricing\dates.py           18      1    94%   33
+src\yubi_pricing\daycount.py        86      2    98%   128, 147
+src\yubi_pricing\demo.py            15      1    93%   23
+src\yubi_pricing\elasticity.py      72      2    97%   81, 118
+src\yubi_pricing\engine.py         115      3    97%   63, 162, 166
+src\yubi_pricing\errors.py          13      0   100%
+src\yubi_pricing\numeric.py          7      0   100%
+src\yubi_pricing\pricing.py        114      1    99%   171
+src\yubi_pricing\report.py          46      0   100%
+src\yubi_pricing\risk.py            55      2    96%   54, 64
+src\yubi_pricing\sample.py          62      0   100%
+src\yubi_pricing\schedule.py        67      3    96%   63, 77, 94
+src\yubi_pricing\schema.py         149      1    99%   206
+src\yubi_pricing\solver.py          62      3    95%   58, 60, 92
+src\yubi_pricing\vector.py          82      0   100%
+--------------------------------------------------------------
+TOTAL                             1254     41    97%
+
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_pricing.py:112: D-001 pending user decision: is settlement == maturity priced (PR-7) or rejected?
+242 passed, 1 skipped in 230.08s (0:03:50)
