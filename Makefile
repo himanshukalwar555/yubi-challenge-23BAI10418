@@ -28,8 +28,8 @@ docker-build:
 	docker build -t $(IMAGE) .
 
 # THE one-command run required by the challenge (< 3 minutes)
+# (no `mkdir -p out`: under Windows cmd.exe it fails when out/ exists; docker -v creates it)
 run: docker-build
-	mkdir -p out
 	docker run --rm -v "$(CURDIR)/out:/app/out" $(IMAGE)
 
 wordcount:

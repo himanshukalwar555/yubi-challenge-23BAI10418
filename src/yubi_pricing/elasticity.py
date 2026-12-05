@@ -38,6 +38,8 @@ class ElasticityFit:
     ci_low: float
     ci_high: float
     n: int
+    price_min: float  # observed price range: the model is only supported inside it
+    price_max: float
 
 
 def _validate(prices: F64, quantities: F64) -> None:
@@ -79,7 +81,15 @@ def fit_elasticity(
         raise ElasticityError("bootstrap produced no usable resamples")
     tail = (1.0 - ci) / 2.0
     low, high = np.quantile(boot, [tail, 1.0 - tail])
-    return ElasticityFit(-slope, intercept, float(low), float(high), int(x.size))
+    return ElasticityFit(
+        -slope,
+        intercept,
+        float(low),
+        float(high),
+        int(x.size),
+        float(prices.min()),
+        float(prices.max()),
+    )
 
 
 def demand_at(fit: ElasticityFit, price: float) -> float:
