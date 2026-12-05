@@ -1,0 +1,20 @@
+{
+  "_source": "DC-1 golden values. 'isda_memo' rows: ISDA (1998) 'EMU and market conventions: recent developments', ACT/ACT ISDA vs ICMA examples (12 dp). 'hand' rows: derived by hand; the derivation is in 'note'.",
+  "rows": [
+    {"src": "isda_memo", "dc": "ACT/ACT ISDA", "start": "2003-11-01", "end": "2004-05-01", "expected": "0.497724380567", "note": "61/365 + 121/366"},
+    {"src": "isda_memo", "dc": "ACT/ACT ICMA", "start": "2003-11-01", "end": "2004-05-01", "expected": "0.5", "icma": {"start": "2003-11-01", "end": "2004-05-01", "frequency": 2, "backward": true}, "note": "regular semi-annual period: 182/(2*182)"},
+    {"src": "isda_memo", "dc": "ACT/ACT ISDA", "start": "1999-02-01", "end": "1999-07-01", "expected": "0.410958904110", "note": "short first period, 150/365"},
+    {"src": "isda_memo", "dc": "ACT/ACT ICMA", "start": "1999-02-01", "end": "1999-07-01", "expected": "0.410958904110", "icma": {"start": "1999-02-01", "end": "1999-07-01", "frequency": 1, "backward": true}, "note": "short first stub, annual; reference period 1998-07-01..1999-07-01 = 365 days"},
+    {"src": "isda_memo", "dc": "ACT/ACT ISDA", "start": "2002-08-15", "end": "2003-07-15", "expected": "0.915068493151", "note": "334/365"},
+    {"src": "isda_memo", "dc": "ACT/ACT ICMA", "start": "2002-08-15", "end": "2003-07-15", "expected": "0.915068493151", "icma": {"start": "2002-08-15", "end": "2003-07-15", "frequency": 1, "backward": true}, "note": "334/365"},
+    {"src": "isda_memo", "dc": "ACT/ACT ISDA", "start": "2000-01-30", "end": "2000-06-30", "expected": "0.415300546448", "note": "short final period, 152/366"},
+    {"src": "isda_memo", "dc": "ACT/ACT ICMA", "start": "2000-01-30", "end": "2000-06-30", "expected": "0.417582417582", "icma": {"start": "2000-01-30", "end": "2000-06-30", "frequency": 2, "backward": false}, "note": "short LAST stub: reference period runs FORWARD from 2000-01-30 to 2000-07-30 (182 days): 152/(2*182)"},
+    {"src": "hand", "dc": "ACT/ACT ICMA", "start": "1999-09-15", "end": "2000-07-15", "expected": "0.831521739130", "icma": {"start": "1999-09-15", "end": "2000-07-15", "frequency": 2, "backward": true}, "note": "long first stub: 122/(2*184) [1999-07-15..2000-01-15] + 182/(2*182) [2000-01-15..2000-07-15]"},
+    {"src": "hand", "dc": "ACT/360", "start": "2024-01-01", "end": "2024-07-01", "expected": "0.505555555556", "note": "182/360"},
+    {"src": "hand", "dc": "ACT/365F", "start": "2024-01-01", "end": "2024-07-01", "expected": "0.498630136986", "note": "182/365 (leap year still /365)"},
+    {"src": "hand", "dc": "30/360 US", "start": "2024-01-15", "end": "2024-03-31", "expected": "0.211111111111", "note": "D2=31 kept because D1=15 < 30: 76/360"},
+    {"src": "hand", "dc": "30E/360", "start": "2024-01-15", "end": "2024-03-31", "expected": "0.208333333333", "note": "D2=31 -> 30: 75/360"},
+    {"src": "hand", "dc": "30/360 US", "start": "2024-02-29", "end": "2024-08-31", "eom": true, "expected": "0.5", "note": "EOM: D1 last of Feb -> 30, then D2=31 & D1=30 -> 30: 180/360"},
+    {"src": "hand", "dc": "30E/360", "start": "2024-02-29", "end": "2024-08-31", "expected": "0.502777777778", "note": "no Feb rule: D1=29, D2=30: 181/360"}
+  ]
+}
