@@ -1,0 +1,90 @@
+# PLAN.md — Step-by-step build plan (single source of truth for progress)
+
+Rules: do steps **in order**. A step is done only when `make check` is green. Tick the box, add note + short SHA.
+Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minutes (stop and report at 2x).
+
+**Cut line:** if S10 (batch engine) is not done by 13:00 IST, drop X items and the S11 optimiser, and go straight to S12.
+**Hard stops:** 15:00 IST start S16 (docs) no matter what · 16:15 IST freeze · 17:00 IST deadline.
+
+---
+
+- [ ] **S0 — Scaffold & reproducible env** (M, 20m)
+  Deliver: `uv lock` succeeds with the pins in `pyproject.toml` (fix any pin that does not resolve, keep exact `==`), commit `uv.lock`; `make check` runs green on the smoke test; `docker build` works; `.vscode` picks `.venv`.
+  Accept: clean clone -> `make setup && make check` passes.
+
+- [ ] **S1 — Schema & errors** (M, 20m) — `schema.py`, `errors.py`
+  Deliver: frozen pydantic models `TermSheet`, `Settlement`, enums (DayCount, Freq, BDC, Compounding, CouponType); typed exceptions; strict validation (maturity > issue, rate bounds, face > 0, etc.). JSON load/dump.
+  Tests: invalid-input table (every rule has a test). Invariants: PR-10.
+
+- [ ] **S2 — Day counts** (M, 30m) — `daycount.py`
+  Deliver: ACT/360, ACT/365F, 30/360 US, 30E/360, ACT/ACT ISDA, ACT/ACT ICMA (needs period context). `year_fraction(d1, d2, dc, ctx)`.
+  Tests: DC-1..DC-5 incl. leap years, Feb end-of-month cases.
+
+- [ ] **S3 — Calendars & business-day adjustment** (M, 25m) — `calendars.py`
+  Deliver: `Calendar` protocol; weekends-only + explicit-holiday-set calendars (holidays are *input data*, not hardcoded in logic); Following / Modified Following / Preceding / None.
+  Tests: SCH-3, adjust is idempotent.
+
+- [ ] **S4 — Schedule generation** (M, 40m) — `schedule.py`
+  Deliver: backward generation from maturity, EOM rule, short/long first & last stubs, unadjusted + adjusted dates, accrual period list.
+  Tests: SCH-1..SCH-5, stub edge cases, Feb-29 maturity, 31st-of-month.
+
+- [ ] **S5 — Cash flows** (M, 30m) — `cashflows.py`
+  Deliver: fixed, zero-coupon, amortizing (with balloon) flows; outstanding-principal tracking. Floating/step-up = X.
+  Tests: CF-1..CF-3.
+
+- [ ] **S6 — Scalar reference pricer (Decimal)** (M, 40m) — `pricing.py`
+  Deliver: dirty/clean/accrued from yield, per DESIGN §3 (street/periodic, simple, annual, continuous). Explicit rounding rules.
+  Tests: PR-2..PR-7, PR-9; hand-computed textbook bonds in `tests/golden/`.
+
+- [ ] **S7 — Yield solver** (M, 30m) — `solver.py`
+  Deliver: safeguarded Newton (rtsafe) with bisection fallback; bracketed; max 60 iterations; raises `SolverError` loudly.
+  Tests: PR-1, SV-1..SV-3, price extremes, negative yields.
+
+- [ ] **S8 — Risk measures** (M, 25m) — `risk.py`
+  Deliver: Macaulay & modified duration, convexity, DV01, analytic; bump-and-reprice cross-check helper.
+  Tests: RK-1..RK-4.
+
+- [ ] **S9 — Curve, z-spread, price-from-curve** (S, 30m) — `curve.py`
+  Deliver: zero curve from tenor/rate CSV, linear-on-zero & log-linear-on-DF interpolation, DF, price-from-curve(+spread), z-spread solver.
+  Tests: CV-1..CV-3.
+
+- [ ] **S10 — Vectorised batch engine** (M, 45m) — `engine.py`
+  Deliver: pads cash flows to (N x Kmax) arrays + mask; vectorised price, yield (masked Newton/bisect), duration, convexity; chunking; optional `ProcessPoolExecutor`.
+  Tests: BT-1..BT-4, PR-8 parity vs Decimal reference.
+
+- [ ] **S11 — Demand elasticity** (S, 40m) — `elasticity.py`
+  Deliver: log-log OLS fit of demand vs price with seeded bootstrap CI; `demand_at(price)`; point elasticity w.r.t. yield; guarded markup-optimal quote (only if eps > 1). See DESIGN §6.
+  Tests: EL-1..EL-3 on synthetic data with known eps.
+
+- [ ] **S12 — CLI, demo, report** (M, 40m) — `cli.py`, `demo.py`, `report.py`
+  Deliver: `python -m yubi_pricing.demo` : generates seeded sample portfolio (`data/sample/` produced by a generator script, not hand-typed), prices it, solves yields, risk, elasticity, runs a self-check of invariants, writes `out/results.csv`, `out/report.html` (static, no server), prints a summary. `make run` < 180 s.
+  Tests: E2E-1, E2E-2.
+
+- [ ] **S13 — Invariant & adversarial suite + oracle** (M, 40m) — `tests/`
+  Deliver: Hypothesis property tests for every INVARIANTS ID; adversarial/edge table; QuantLib oracle tests (`tests/oracle/`, skipped if not installed) on >= 2,000 random bonds; coverage report.
+  Accept: every ID in INVARIANTS.md maps to a `test_<ID>_*`; `make check` green.
+
+- [ ] **S14 — Benchmarks** (M, 25m) — `scripts/bench.py`
+  Deliver: throughput (bonds/s) scalar vs vectorised vs multiprocess, p50/p95/p99 single-bond latency, solver iteration histogram, QuantLib parity stats. Raw output in `docs/benchmarks/`, summary in `docs/BENCHMARKS.md` **with environment parameters** (CPU, RAM, Python/NumPy versions, seed, N).
+
+- [ ] **S15 — Docker/repro hardening** (M, 20m)
+  Deliver: `make run` verified from a **fresh clone** in a clean directory, timed < 180 s; no network needed at run time; `.dockerignore`; `make freeze-check` green.
+
+- [ ] **S16 — Documentation** (M, 45m) — `README.md`, `SUBMISSION.md`, `AI_LOG.md`
+  Deliver: README with architecture flow + the single run command; SUBMISSION.md in the required 8-section template, <= 800 words, numbers copied from `docs/benchmarks/`; AI_LOG finalised with >= 1 real flawed-AI instance.
+  Hard start: 15:00 IST.
+
+- [ ] **S17 — Freeze** (M, 20m)
+  Deliver: `make freeze-check` green; fresh-clone test again; `git tag submission`; record SHA in SUBMISSION.md header (commit that, then SHA of **that** commit is the submitted one — see `docs/YOUR_CHECKLIST.md`); stop committing.
+
+---
+
+## Stretch (only after all M and S are done)
+- [ ] X1 Floating-rate & step-up coupons (projected from curve)
+- [ ] X2 Yield-to-worst for callable/puttable bonds
+- [ ] X3 Numba/Rust-free speedup of schedule generation via schedule caching keyed by term-sheet signature
+- [ ] X4 Key-rate durations
+
+## Progress log (append one line per session)
+| Date/time IST | Step | Result | Commit |
+|---|---|---|---|
