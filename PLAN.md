@@ -49,9 +49,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Tests: PR-1, SV-1..SV-3, price extremes, negative yields.
   _Done (b975fe6): `solve_decreasing` (generic, reused for z-spread), `yield_from_price`, `yield_bracket`; `pricing.dirty_and_derivative`. Tol 1e-15 (D-003). AI-003 fixed here. 171 passed, 1 skipped (PR-7)._
 
-- [ ] **S8 — Risk measures** (M, 25m) — `risk.py`
+- [x] **S8 — Risk measures** (M, 25m) — `risk.py`
   Deliver: Macaulay & modified duration, convexity, DV01, analytic; bump-and-reprice cross-check helper.
   Tests: RK-1..RK-4.
+  _Done (63111e7): `risk()`, `risk_from_prepared()`, `bump_risk(h=1bp)`; all 4 compounding modes. 179 passed, 1 skipped (PR-7). `make check` now ~45 s (Decimal Hypothesis tests)._
 
 - [ ] **S9 — Curve, z-spread, price-from-curve** (S, 30m) — `curve.py`
   Deliver: zero curve from tenor/rate CSV, linear-on-zero & log-linear-on-DF interpolation, DF, price-from-curve(+spread), z-spread solver.
@@ -106,3 +107,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:09 | S5 | DONE: fixed/zero/amortizing cash flows; CF-1..3 property tests | aaa20c7 |
 | 2026-12-06 03:13 | S6 | DONE*: Decimal pricer; PR-2..6, PR-9 green; PR-7 skipped (D-001); D-002 provisional | b99956e |
 | 2026-12-06 03:17 | S7 | DONE: rtsafe solver; PR-1, SV-1..3 green; AI-003 (zero-length 30/360 period) found by Hypothesis + fixed | b975fe6 |
+| 2026-12-06 03:20 | S8 | DONE: analytic risk + bump check; RK-1..4 green | 63111e7 |
