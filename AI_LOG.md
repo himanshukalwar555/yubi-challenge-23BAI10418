@@ -39,3 +39,14 @@
 **Fix:** Converted files back to LF; applied the Dockerfile edit explicitly and verified the diff; added `.gitattributes` (`* text=auto eol=lf`) so git normalises line endings regardless of editor/tool.
 **Regression test:** No automated test yet. Guard is `.gitattributes`. The Docker build (S0/S15) will exercise the Dockerfile in Linux.
 **Lesson:** On Windows, never write repo files with default text-mode newline handling. Review `git diff --stat` for unexpectedly large diffs, and assert that scripted replacements actually matched.
+
+**ID:** AI-002
+**Date/time IST:** 2026-12-06 03:20
+**Tool:** Claude Code (Claude Opus 5.5)
+**Step / file:** S2 / `tests/test_daycount.py::test_DC_3_additivity`
+**What the AI generated:** An additivity property test `DCF(a,b) + DCF(b,c) == DCF(a,c)` with a fixed *absolute* tolerance of `1e-25`, assuming 28-digit Decimal results are accurate to ~1e-28 in absolute terms.
+**How it was detected:** Hypothesis found a falsifying example (DC-3): 1971-01-01 .. 1971-01-02 .. 2070-01-01 under ACT/360. The difference was exactly `1E-25`.
+**Technical diagnosis (root cause):** Decimal precision is in *significant digits*, not decimal places. A 99-year ACT/360 fraction is ~100.4, so its last digit sits near 1e-26. Each of the two rounded terms carries up to half an ulp of error, and their sum can differ from the single rounded total by ~1e-25. The implementation was right; the test's error model was wrong.
+**Fix:** Tolerance made relative to the context precision: `|sum - whole| <= 1e-26 * (1 + whole)`. That is still about 10^14 times tighter than the INVARIANTS Decimal tolerance (1e-12). Commit 27958fb.
+**Regression test:** `test_DC_3_additivity` (Hypothesis, derandomized via `tests/conftest.py`, so this example is now replayed on every run).
+**Lesson:** For Decimal/float tolerances, reason in significant digits (relative error), not absolute decimal places.
