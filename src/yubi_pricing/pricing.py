@@ -7,7 +7,8 @@ Notation: settlement ``S``; current period ``[P, N)`` with ``P <= S < N``; futur
 
 Exponents (notional coupon periods from S to each flow, D-002):
     L_j = f * DCF_ICMA(period_j)        exactly 1 for a regular period
-    w   = DCF(S, N) / DCF(P, N) * L_1   (DCF in the bond's day count)
+    w   = DCF(S, N) / DCF(P, N) * L_1   (DCF in the bond's day count; for 30/360 and 30E/360
+                                         w = (1 - DCF(P, S) / DCF(P, N)) * L_1, "E - A", D-006)
     e_k = w + L_2 + ... + L_k           (= w + k - 1 when all periods are regular)
 
 Discount factor by compounding mode (``t_k = e_k / f`` years):
@@ -34,6 +35,7 @@ from yubi_pricing.schema import Compounding, CouponType, DayCount, TermSheet
 
 HUNDRED = Decimal(100)
 QUANTUM = Decimal("1e-20")
+_THIRTY_360 = frozenset({DayCount.THIRTY_360_US, DayCount.THIRTY_E_360})
 _QCTX = Context(
     prec=60, rounding=ROUND_HALF_EVEN, traps=[InvalidOperation, DivisionByZero, Overflow]
 )
@@ -87,7 +89,12 @@ def prepare(ts: TermSheet, settlement: dt.date) -> Prepared:
     dc, eom = ts.day_count, ts.eom
     to_next = year_fraction(settlement, first.end, dc, eom=eom, icma=first.icma)
     whole = year_fraction(first.start, first.end, dc, eom=eom, icma=first.icma)
-    if whole > 0:
+    if whole > 0 and dc in _THIRTY_360:
+        # D-006: 30/360 is not additive (Jul-31..Sep-01 is 31 days, Sep-01..Jul-31 is 330 of 360),
+        # so the fraction left is 1 - DCF(P,S)/DCF(P,N) ("E - A", QuantLib / Excel COUPDAYSNC).
+        accrued_part = year_fraction(first.start, settlement, dc, eom=eom, icma=first.icma)
+        remaining = DEC.subtract(ONE, DEC.divide(accrued_part, whole))
+    elif whole > 0:
         remaining = DEC.divide(to_next, whole)
     else:
         # 30/360 can give a real period zero length (e.g. Jan-30..Jan-31: the 31st counts
