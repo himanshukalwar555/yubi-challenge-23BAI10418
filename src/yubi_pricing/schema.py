@@ -7,7 +7,8 @@ float: Python floats are rejected, and JSON is parsed with ``parse_float=Decimal
 (pydantic alone would route JSON numbers through float and drop digits).
 
 Public entry points (they convert every failure into :class:`TermSheetError`):
-``parse_term_sheet``, ``load_term_sheet``, ``load_term_sheets``, ``dump_term_sheet``,
+``parse_term_sheet``, ``load_term_sheet``, ``load_term_sheets``, ``load_portfolio_entries``,
+``dump_term_sheet``,
 ``parse_settlement``.
 """
 
@@ -226,12 +227,17 @@ def load_term_sheet(text: str) -> TermSheet:
     return parse_term_sheet(_json(text))
 
 
-def load_term_sheets(text: str) -> tuple[TermSheet, ...]:
-    """Parse a JSON array of term sheets (a portfolio)."""
+def load_portfolio_entries(text: str) -> list[Any]:
+    """Parse a portfolio JSON array WITHOUT validating its entries (for per-entry isolation)."""
     data = _json(text)
     if not isinstance(data, list):
         raise TermSheetError("portfolio JSON must be an array", ("not_a_list",))
-    return tuple(parse_term_sheet(item) for item in data)
+    return data
+
+
+def load_term_sheets(text: str) -> tuple[TermSheet, ...]:
+    """Parse a JSON array of term sheets (a portfolio); any invalid entry raises."""
+    return tuple(parse_term_sheet(item) for item in load_portfolio_entries(text))
 
 
 def dump_term_sheet(ts: TermSheet) -> str:

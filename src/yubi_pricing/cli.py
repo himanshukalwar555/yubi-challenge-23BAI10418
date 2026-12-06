@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import io
 import sys
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import numpy as np
@@ -20,10 +21,15 @@ import numpy as np
 from yubi_pricing.curve import ZeroCurve, load_curve_csv, z_spread
 from yubi_pricing.elasticity import ElasticityFit, fit_elasticity, load_demand_csv, optimal_quote
 from yubi_pricing.engine import BatchResult, price_batch, run_batch
-from yubi_pricing.errors import NoInteriorOptimum, PricingError
+from yubi_pricing.errors import NoInteriorOptimum, PricingError, TermSheetError
 from yubi_pricing.report import Row, to_csv, to_html
 from yubi_pricing.sample import generate
-from yubi_pricing.schema import TermSheet, load_term_sheets, parse_settlement
+from yubi_pricing.schema import (
+    TermSheet,
+    load_portfolio_entries,
+    parse_settlement,
+    parse_term_sheet,
+)
 from yubi_pricing.solver import yield_from_price
 
 NAN = float("nan")
@@ -34,11 +40,62 @@ class Quote:
     bond_id: str
     settlement: str
     clean: str  # kept as text: Decimal path parses it exactly
+    columns: int  # fields in the raw CSV row (a short row is flagged, not an IndexError)
+
+
+def _quote(row: list[str]) -> Quote:
+    bond_id, settlement, clean = ([v.strip() for v in row] + ["", ""])[:3]
+    return Quote(bond_id, settlement, clean, len(row))
 
 
 def _load_quotes(text: str) -> list[Quote]:
     rows = list(csv.reader(io.StringIO(text)))[1:]
-    return [Quote(r[0].strip(), r[1].strip(), r[2].strip()) for r in rows if r]
+    return [_quote(r) for r in rows if r]
+
+
+def _load_portfolio(text: str) -> tuple[dict[str, TermSheet], dict[str, str]]:
+    """Valid term sheets by id, and the validation message of each invalid entry by id."""
+    sheets: dict[str, TermSheet] = {}
+    invalid: dict[str, str] = {}
+    for item in load_portfolio_entries(text):
+        try:
+            ts = parse_term_sheet(item)
+        except TermSheetError as exc:
+            bond_id = item.get("bond_id") if isinstance(item, dict) else None
+            if isinstance(bond_id, str) and bond_id.strip():
+                invalid[bond_id.strip()] = f"TermSheetError: {exc}"
+            continue
+        sheets[ts.bond_id] = ts
+    return sheets, invalid
+
+
+def _check_quote(
+    q: Quote, sheets: dict[str, TermSheet], invalid: dict[str, str]
+) -> tuple[TermSheet, dt.date, float] | str:
+    """Validated (term sheet, settlement, clean price), or the row's error message."""
+    if q.columns < 3:
+        return f"malformed row: expected 3 columns, got {q.columns}"
+    ts = sheets.get(q.bond_id)
+    if ts is None:
+        return invalid.get(q.bond_id, "unknown bond_id")
+    try:
+        settlement = parse_settlement({"settlement_date": q.settlement}).settlement_date
+    except TermSheetError as exc:
+        return f"TermSheetError: {exc}"
+    try:
+        clean = Decimal(q.clean)
+    except InvalidOperation:
+        return f"invalid clean_price {q.clean!r}: not a number"
+    if not clean.is_finite() or clean <= 0:
+        return f"invalid clean_price {q.clean!r}: must be finite and > 0"
+    return ts, settlement, float(clean)
+
+
+def _as_float(text: str) -> float:
+    try:
+        return float(Decimal(text))
+    except InvalidOperation:
+        return NAN
 
 
 def _z_spread_bp(
@@ -116,14 +173,32 @@ def run(
     workers: int = 1,
     seed: int = 7,
 ) -> int:
-    by_id = {ts.bond_id: ts for ts in load_term_sheets(portfolio.read_text("utf-8"))}
-    quotes = [q for q in _load_quotes(quotes_path.read_text("utf-8")) if q.bond_id in by_id]
-    sheets = [by_id[q.bond_id] for q in quotes]
-    setts = [parse_settlement({"settlement_date": q.settlement}).settlement_date for q in quotes]
-    res = run_batch(sheets, setts, [float(q.clean) for q in quotes], workers=workers)
+    by_id, invalid = _load_portfolio(portfolio.read_text("utf-8"))
+    all_quotes = _load_quotes(quotes_path.read_text("utf-8"))
+    checked = [_check_quote(q, by_id, invalid) for q in all_quotes]
+    quotes: list[Quote] = []  # rows that passed input validation, in input order
+    sheets: list[TermSheet] = []
+    setts: list[dt.date] = []
+    prices: list[float] = []
+    for q, c in zip(all_quotes, checked, strict=True):
+        if not isinstance(c, str):
+            quotes.append(q)
+            sheets.append(c[0])
+            setts.append(c[1])
+            prices.append(c[2])
+    res = run_batch(sheets, setts, prices, workers=workers)
     curve = load_curve_csv(curve_path.read_text("utf-8"))
     rows: list[Row] = []
-    for i, (ts, q) in enumerate(zip(sheets, quotes, strict=True)):
+    i = -1  # index into the batch result (valid rows only)
+    for q, c in zip(all_quotes, checked, strict=True):
+        if isinstance(c, str):  # every input row yields one output row, flagged here
+            price = _as_float(q.clean)
+            rows.append(
+                Row(q.bond_id, q.settlement, price, NAN, NAN, NAN, NAN, NAN, NAN, NAN, 0, c)
+            )
+            continue
+        i += 1
+        ts = c[0]
         err = res.error[i]
         z, z_err = (NAN, None) if err else _z_spread_bp(ts, q, curve, float(res.accrued[i]))
         nums = [res.yield_, res.dirty, res.accrued, res.mod_duration, res.convexity, res.dv01]
@@ -133,7 +208,7 @@ def run(
             Row(
                 q.bond_id,
                 q.settlement,
-                float(q.clean),
+                c[2],
                 y,
                 dirty,
                 acc,
