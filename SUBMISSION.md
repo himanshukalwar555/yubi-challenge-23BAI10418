@@ -6,7 +6,7 @@
 **Target Commit Hash:** see submission message / tag `submission`
 
 <!-- DRAFT written by Claude Code overnight (2026-12-06 ~04:00 IST) from measured numbers; the author must review,
-     edit into their own words, and confirm D-001/D-002 before submitting. HARD LIMIT: 800 words (make wordcount). -->
+     edit into their own words before submitting (D-001/D-002 decided 2026-12-06). HARD LIMIT: 800 words (make wordcount). -->
 
 ## 1. Problem Definition
 Price fixed-income instruments exactly from their term sheets: schedules, day counts, business days, accrued
@@ -41,7 +41,7 @@ rtsafe solver runs per row. Accumulation is column-wise, so results are identica
 fails if any ID or adversarial row loses its test. Examples: price↔yield round trip (1e-12), `clean+accrued==dirty` exactly
 (20-dp quantisation), monotonicity, par at coupon, batch==scalar, chunk, permutation and process invariance,
 and output identical under different PYTHONHASHSEED values.
-**Edge / adversarial cases tested:** Feb-29 and 31st maturities, stubs, settlement on/after coupon dates,
+**Edge / adversarial cases tested:** Feb-29 and 31st maturities, stubs, settlement on/after coupon dates and on maturity,
 yields −2%…950%, zero-length 30/360 periods, holidays on pay dates, amortizing bonds with a balloon, and one bad
 row in a large batch. QuantLib 1.36 oracle on 2,000 ICMA bonds: price < 1e-8, accrued < 1e-9; 1 documented
 convention difference.

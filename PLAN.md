@@ -91,6 +91,7 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 - [ ] **S16 — Documentation** (M, 45m) — `README.md`, `SUBMISSION.md`, `AI_LOG.md`
   Deliver: README with architecture flow + the single run command; SUBMISSION.md in the required 8-section template, <= 800 words, numbers copied from `docs/benchmarks/`; AI_LOG finalised with >= 1 real flawed-AI instance.
   Hard start: 15:00 IST.
+  _Partial (see git log): README done; SUBMISSION.md 8 sections, 698 words, every quoted number tied to raw output by `tests/test_docs.py`; coverage re-run after D-001 (97%, 332 passed). AI_LOG has 3 real entries. BLOCKED on the user: AI_LOG §2 "Where AI was NOT trusted" + the `_other_` tools row, and rewriting the SUBMISSION draft in their own words (then delete the DRAFT comment). Tick when those are done._
 
 - [ ] **S17 — Freeze** (M, 20m)
   Deliver: `make freeze-check` green; fresh-clone test again; `git tag submission`; record SHA in SUBMISSION.md header (commit that, then SHA of **that** commit is the submitted one — see `docs/YOUR_CHECKLIST.md`); stop committing.
@@ -126,3 +127,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:57 | S16 | STARTED early (S15 blocked on user): README architecture + SUBMISSION.md DRAFT (691 words, header = user) | see git log |
 | 2026-12-06 05:10 | S15 | DONE: SUBMISSION header filled; freeze-check green; make check 242 passed, 1 skipped | 6cfe6b9 |
 | 2026-12-06 05:20 | S6/D-001 | D-001 decided (S == M priced), D-002 approved; PR-7 unskipped; 321 passed, 0 skipped | see git log |
+| 2026-12-06 05:45 | S16 | PARTIAL: doc-consistency tests, coverage refreshed (97%), SUBMISSION edge list; waiting on user for AI_LOG §2 + own-words rewrite | see git log |

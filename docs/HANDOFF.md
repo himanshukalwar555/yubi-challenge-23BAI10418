@@ -26,7 +26,7 @@ schema (term sheet, JSON) → dates/daycount/calendars → schedule → cashflow
 sample/cli/report/demo. Errors: `errors.py` (all derive from `PricingError`; `TermSheetError.rules` has rule codes).
 
 ## Facts and numbers so far (all from commands actually run)
-- Tests: 321 passed, 0 skipped (after D-001). `make check` ~2 min, ~4 min with QuantLib installed (oracle 2,000 bonds).
+- Tests: 332 passed, 0 skipped (after D-001 + S16 doc tests). Coverage 97% (re-run 05:40). `make check` ~2 min, ~4 min with QuantLib installed (oracle 2,000 bonds).
 - Coverage 97% (`make coverage`; raw: docs/benchmarks/coverage_2026-12-06.txt).
 - QuantLib oracle: 1,999/2,000 match; 1 documented ICMA convention difference (DEFENSE F-26).
 - `make run` COLD (fresh clone, all Docker caches/images removed): **111.7 s**, EXIT 0 (image 419 MB, `--no-dev`). Cached: ~14 s.
