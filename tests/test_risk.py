@@ -9,6 +9,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from factories import make_ts, term_sheets
+from yubi_pricing.errors import TermSheetError
 from yubi_pricing.pricing import dirty_price, prepare
 from yubi_pricing.risk import bump_risk, risk, risk_from_prepared
 from yubi_pricing.schema import TermSheet
@@ -22,7 +23,11 @@ def bond_and_settlement(draw: st.DrawFn) -> tuple[TermSheet, dt.date]:
     ts = draw(term_sheets())
     span = (ts.maturity_date - ts.issue_date).days
     s = ts.issue_date + dt.timedelta(days=draw(st.integers(0, span - 1)))
-    assume(ts.compounding.value != "SIMPLE" or prepare(ts, s).amounts[1:] == ())
+    try:  # SIMPLE is defined only for a single remaining flow (DESIGN section 3)
+        prepare(ts, s)
+    except TermSheetError as exc:
+        assume("simple_compounding_multiple_flows" not in exc.rules)  # skip exactly that case
+        raise
     return ts, s
 
 
