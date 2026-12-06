@@ -83,9 +83,10 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
   Deliver: throughput (bonds/s) scalar vs vectorised vs multiprocess, p50/p95/p99 single-bond latency, solver iteration histogram, QuantLib parity stats. Raw output in `docs/benchmarks/`, summary in `docs/BENCHMARKS.md` **with environment parameters** (CPU, RAM, Python/NumPy versions, seed, N).
   _Done (fb26fa2): `scripts/bench.py`, raw `docs/benchmarks/bench_n2000_seed99.json`, `docs/BENCHMARKS.md`. Scalar 64/s; batch 616/s (1 proc), 800/s (4 procs); vector kernels 4,558/s; prepare = 72% of batch time; max solver iterations 49 (investigate). QuantLib parity in the S13 oracle test. `make check` green (242 passed, 1 skipped)._
 
-- [ ] **S15 — Docker/repro hardening** (M, 20m)
+- [x] **S15 — Docker/repro hardening** (M, 20m)
   Deliver: `make run` verified from a **fresh clone** in a clean directory, timed < 180 s; no network needed at run time; `.dockerignore`; `make freeze-check` green.
   _In progress (514f50e): fresh clone + ALL Docker caches/images removed -> cold `make run` = **111.7 s** (EXIT 0; image 419 MB with `uv sync --no-dev`, was 654 MB); results.csv byte-identical across runs; raw notes docs/benchmarks/make_run_cold_2026-12-06.txt. `make freeze-check`: all PASS except "SUBMISSION.md header placeholders filled" (needs the user's name/college/roll). Tick when that passes._
+  _Done (6cfe6b9): header filled (name/institution/roll; SHA line -> submission tag per YOUR_CHECKLIST D.2). `make check` green (242 passed, 1 skipped PR-7); freeze-check all PASS on a clean tree._
 
 - [ ] **S16 — Documentation** (M, 45m) — `README.md`, `SUBMISSION.md`, `AI_LOG.md`
   Deliver: README with architecture flow + the single run command; SUBMISSION.md in the required 8-section template, <= 800 words, numbers copied from `docs/benchmarks/`; AI_LOG finalised with >= 1 real flawed-AI instance.
@@ -123,3 +124,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:53 | S14 | DONE: benchmarks with env params; prepare is the bottleneck (72%) | fb26fa2 |
 | 2026-12-06 03:56 | S15 | PARTIAL: cold fresh-clone make run 111.7 s (<180); freeze-check blocked only on SUBMISSION header (user) | 514f50e |
 | 2026-12-06 03:57 | S16 | STARTED early (S15 blocked on user): README architecture + SUBMISSION.md DRAFT (691 words, header = user) | see git log |
+| 2026-12-06 05:10 | S15 | DONE: SUBMISSION header filled; freeze-check green; make check 242 passed, 1 skipped | 6cfe6b9 |
