@@ -3,7 +3,7 @@
 **Candidate Name:** Himanshu Kalwar
 **Institution & Roll Identifier:** Vellore Institute of Technology | 23BAI10418
 **GitHub Repository Link:** https://github.com/himanshukalwar555/yubi-challenge-23BAI10418
-**Target Commit Hash:** c86aaa2 (code and docs frozen; final commit tagged submission)
+**Target Commit Hash:** final commit on `main`, tagged `submission`
 
 ## 1. Problem Definition
 Price fixed-income instruments exactly from term sheets: schedules, day counts, business days, accrued interest,
