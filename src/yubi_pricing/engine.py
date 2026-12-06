@@ -96,6 +96,10 @@ def _prepare_rows(
             ok_rows.append(i)
         except PricingError as exc:
             errors[i] = f"{type(exc).__name__}: {exc}"
+        except ArithmeticError as exc:  # decimal Overflow/InvalidOperation: flag the row only
+            errors[i] = (
+                f"ArithmeticError: {type(exc).__name__} in Decimal arithmetic (values out of range)"
+            )
     return preps, ok_rows, errors
 
 

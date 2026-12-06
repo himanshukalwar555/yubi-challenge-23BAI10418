@@ -50,3 +50,12 @@ class ElasticityError(PricingError):
 
 class NoInteriorOptimum(ElasticityError):
     """Elasticity <= 1: revenue has no interior maximum, so no quote is returned."""
+
+
+class InputFileError(PricingError):
+    """A whole input file cannot be used (unreadable, undecodable, malformed or rejected)."""
+
+    def __init__(self, path: str, reason: str) -> None:
+        super().__init__(f"{path}: {reason}")
+        self.path = path
+        self.reason = reason

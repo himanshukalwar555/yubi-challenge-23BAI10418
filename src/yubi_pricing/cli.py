@@ -12,6 +12,7 @@ import csv
 import datetime as dt
 import io
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -21,7 +22,7 @@ import numpy as np
 from yubi_pricing.curve import ZeroCurve, load_curve_csv, z_spread
 from yubi_pricing.elasticity import ElasticityFit, fit_elasticity, load_demand_csv, optimal_quote
 from yubi_pricing.engine import BatchResult, price_batch, run_batch
-from yubi_pricing.errors import NoInteriorOptimum, PricingError, TermSheetError
+from yubi_pricing.errors import InputFileError, NoInteriorOptimum, PricingError, TermSheetError
 from yubi_pricing.report import Row, to_csv, to_html
 from yubi_pricing.sample import generate
 from yubi_pricing.schema import (
@@ -33,6 +34,32 @@ from yubi_pricing.schema import (
 from yubi_pricing.solver import yield_from_price
 
 NAN = float("nan")
+
+
+def describe(exc: BaseException) -> str:
+    """One-line reason: exception type and message (decimal signals carry no message)."""
+    if isinstance(exc, InputFileError):
+        return exc.reason
+    if isinstance(exc, ArithmeticError) and not isinstance(exc, PricingError):
+        return f"{type(exc).__name__} in Decimal arithmetic (values out of range)"
+    text = str(exc).splitlines()[0] if str(exc) else ""
+    return f"{type(exc).__name__}: {text}" if text else type(exc).__name__
+
+
+def _load[T](path: Path, parse: Callable[[str], T], encoding: str = "utf-8") -> T:
+    """Read and parse one whole input file; any failure becomes InputFileError naming the file."""
+    try:
+        return parse(path.read_text(encoding))
+    except Exception as exc:  # file boundary: unreadable / undecodable / malformed / rejected
+        raise InputFileError(str(path), describe(exc)) from exc
+
+
+def fail(exc: Exception) -> int:
+    """Top-level handler: one line on stderr, exit code 2, no traceback."""
+    where = f"{exc.path}: " if isinstance(exc, InputFileError) else ""
+    reason = exc.reason if isinstance(exc, InputFileError) else describe(exc)
+    print(f"error: {where}{reason}", file=sys.stderr)
+    return 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,8 +200,8 @@ def run(
     workers: int = 1,
     seed: int = 7,
 ) -> int:
-    by_id, invalid = _load_portfolio(portfolio.read_text("utf-8"))
-    all_quotes = _load_quotes(quotes_path.read_text("utf-8"))
+    by_id, invalid = _load(portfolio, _load_portfolio, "utf-8-sig")  # tolerate a BOM
+    all_quotes = _load(quotes_path, _load_quotes)
     checked = [_check_quote(q, by_id, invalid) for q in all_quotes]
     quotes: list[Quote] = []  # rows that passed input validation, in input order
     sheets: list[TermSheet] = []
@@ -187,7 +214,7 @@ def run(
             setts.append(c[1])
             prices.append(c[2])
     res = run_batch(sheets, setts, prices, workers=workers)
-    curve = load_curve_csv(curve_path.read_text("utf-8"))
+    curve = _load(curve_path, load_curve_csv)
     rows: list[Row] = []
     i = -1  # index into the batch result (valid rows only)
     for q, c in zip(all_quotes, checked, strict=True):
@@ -220,7 +247,7 @@ def run(
                 err or z_err,
             )
         )
-    fit = fit_elasticity(*load_demand_csv(demand_path.read_text("utf-8")), seed=seed)
+    fit = _load(demand_path, lambda text: fit_elasticity(*load_demand_csv(text), seed=seed))
     try:
         best = optimal_quote(fit, cost=99.5, min_spread=0.05)
         inside = fit.price_min <= best <= fit.price_max
@@ -267,10 +294,15 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--seed", type=int, default=20261206)
     g.add_argument("--n", type=int, default=400)
     args = parser.parse_args(argv)
-    if args.cmd == "generate":
-        generate(args.out, seed=args.seed, n_bonds=args.n)
-        return 0
-    return run(args.portfolio, args.quotes, args.curve, args.demand, args.out, workers=args.workers)
+    try:
+        if args.cmd == "generate":
+            generate(args.out, seed=args.seed, n_bonds=args.n)
+            return 0
+        return run(
+            args.portfolio, args.quotes, args.curve, args.demand, args.out, workers=args.workers
+        )
+    except Exception as exc:  # top level: one clear line instead of a traceback
+        return fail(exc)
 
 
 if __name__ == "__main__":  # pragma: no cover
