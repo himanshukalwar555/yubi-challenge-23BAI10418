@@ -1,9 +1,9 @@
 # Problem 1 – High-Precision Bond Pricing Engine
 
-**Candidate Name:** [Full Name]
-**Institution & Roll Identifier:** [College Name | Roll Number]
+**Candidate Name:** Himanshu Kalwar
+**Institution & Roll Identifier:** Vellore Institute of Technology | 23BAI10418
 **GitHub Repository Link:** https://github.com/himanshukalwar555/yubi-challenge-23BAI10418
-**Target Commit Hash:** [SHA]
+**Target Commit Hash:** see submission message / tag `submission`
 
 <!-- DRAFT written by Claude Code overnight (2026-12-06 ~04:00 IST) from measured numbers; the author must review,
      edit into their own words, and confirm D-001/D-002 before submitting. HARD LIMIT: 800 words (make wordcount). -->
