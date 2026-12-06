@@ -94,7 +94,8 @@ def yield_bracket(prep: Prepared) -> tuple[Decimal, Decimal]:
 
 
 def yield_defined(prep: Prepared) -> bool:
-    """False when every exponent is 0 (S == M, PR-7, D-001): price does not depend on y."""
+    """False when every exponent is 0, so price does not depend on y: S == M (PR-7, D-001),
+    or a day count giving DCF(S, N) = 0 for the last flow with S < N (30/360 Jul-30, D-004)."""
     return any(e > 0 for e in prep.exponents)
 
 

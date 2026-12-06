@@ -40,7 +40,7 @@ Tolerances unless stated: price per 100 face abs 1e-9 (float path), 1e-12 (Decim
 
 ## Risk
 - **RK-1** Analytic modified duration == central-bump duration (rel 1e-6).
-- **RK-2** DV01 > 0 for plain bonds; DV01 == ModDur·Dirty·1e-4.
+- **RK-2** DV01 > 0 for plain bonds; DV01 == ModDur·Dirty·1e-4 where the yield is defined (D-004); 0 otherwise.
 - **RK-3** Convexity > 0 for plain bonds.
 - **RK-4** First/second-order Taylor: `ΔP ≈ −D·P·Δy + ½·C·P·Δy²` within tolerance for |Δy| <= 25bp.
 

@@ -13,6 +13,7 @@ from yubi_pricing.errors import TermSheetError
 from yubi_pricing.pricing import dirty_price, prepare
 from yubi_pricing.risk import bump_risk, risk, risk_from_prepared
 from yubi_pricing.schema import TermSheet
+from yubi_pricing.solver import yield_defined
 
 D = dt.date
 yields = st.integers(min_value=-100, max_value=3000).map(lambda bp: Decimal(bp) / Decimal(10000))
@@ -24,10 +25,13 @@ def bond_and_settlement(draw: st.DrawFn) -> tuple[TermSheet, dt.date]:
     span = (ts.maturity_date - ts.issue_date).days
     s = ts.issue_date + dt.timedelta(days=draw(st.integers(0, span - 1)))
     try:  # SIMPLE is defined only for a single remaining flow (DESIGN section 3)
-        prepare(ts, s)
+        prep = prepare(ts, s)
     except TermSheetError as exc:
         assume("simple_compounding_multiple_flows" not in exc.rules)  # skip exactly that case
         raise
+    # D-004: skip only where the solver reports the yield as undefined (same predicate as
+    # solver.yield_from_price / engine); that case is pinned by test_D004_* in test_solver.
+    assume(yield_defined(prep))
     return ts, s
 
 

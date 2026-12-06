@@ -10,10 +10,17 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from factories import make_ts, term_sheets
+from yubi_pricing.engine import run_batch
 from yubi_pricing.errors import SolverError
 from yubi_pricing.pricing import dirty_and_derivative, dirty_price, prepare, price
 from yubi_pricing.schema import TermSheet
-from yubi_pricing.solver import MAX_ITERATIONS, solve_decreasing, yield_bracket, yield_from_price
+from yubi_pricing.solver import (
+    MAX_ITERATIONS,
+    solve_decreasing,
+    yield_bracket,
+    yield_defined,
+    yield_from_price,
+)
 
 D = dt.date
 yields = st.integers(min_value=-500, max_value=5000).map(lambda bp: Decimal(bp) / Decimal(10000))
@@ -24,7 +31,11 @@ def bond_and_settlement(draw: st.DrawFn) -> tuple[TermSheet, dt.date]:
     ts = draw(term_sheets())
     assume(ts.compounding.value != "SIMPLE")
     span = (ts.maturity_date - ts.issue_date).days
-    return ts, ts.issue_date + dt.timedelta(days=draw(st.integers(0, span - 1)))
+    s = ts.issue_date + dt.timedelta(days=draw(st.integers(0, span - 1)))
+    # D-004: skip only where the solver itself reports the yield as undefined (the same
+    # predicate yield_from_price checks); that case is pinned by test_D004_* below.
+    assume(yield_defined(prepare(ts, s)))
+    return ts, s
 
 
 # --- PR-1 round trips ------------------------------------------------------------
@@ -124,3 +135,24 @@ def test_PR_7_yield_undefined_on_maturity(quote: Decimal) -> None:
     ts = make_ts()
     with pytest.raises(SolverError, match="maturity"):
         yield_from_price(ts, ts.maturity_date, quote, clean=True)
+
+
+def test_D004_yield_undefined_when_30_360_time_to_last_flow_is_zero() -> None:
+    """D-004 (audit F-21): S = Jul-30, N = M = Jul-31 under 30/360 US: DCF(S, N) = 0 while the
+    period itself is not zero-length. Convention result (QuantLib 1.36 agrees): price is the
+    final flow for every yield, and the yield is reported as undefined, scalar and batch."""
+    ts = make_ts(
+        issue_date=D(2000, 1, 5),
+        maturity_date=D(2002, 7, 31),
+        frequency=1,
+        day_count="30/360 US",
+        coupon_rate="0.05",
+    )
+    s = D(2002, 7, 30)
+    assert price(ts, s, Decimal("0.01")).dirty == price(ts, s, Decimal("0.5")).dirty == 105
+    message = "every cash flow is at time 0 from settlement 2002-07-30 under 30/360 US"
+    with pytest.raises(SolverError, match=message):
+        yield_from_price(ts, s, Decimal(105), clean=False)
+    res = run_batch([ts], [s], [float(price(ts, s, Decimal("0.05")).clean)])
+    assert res.error[0] is not None and message in res.error[0]
+    assert res.error[0].startswith("SolverError")
