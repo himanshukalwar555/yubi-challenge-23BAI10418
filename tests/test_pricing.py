@@ -10,6 +10,7 @@ from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
+import numpy as np
 import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
@@ -18,11 +19,11 @@ from factories import make_ts, term_sheets
 from yubi_pricing.cashflows import build_cashflows
 from yubi_pricing.daycount import year_fraction
 from yubi_pricing.engine import price_batch, run_batch
-from yubi_pricing.errors import TermSheetError
+from yubi_pricing.errors import SolverError, TermSheetError
 from yubi_pricing.pricing import prepare, price
 from yubi_pricing.schedule import generate_schedule
 from yubi_pricing.schema import CouponType, DayCount, TermSheet
-from yubi_pricing.solver import yield_from_price
+from yubi_pricing.solver import yield_defined, yield_from_price
 
 D = dt.date
 TOL = Decimal("1e-12")  # INVARIANTS: Decimal path, price per 100 face
@@ -329,3 +330,42 @@ def test_zero_coupon_zero_length_30_360_is_priced() -> None:
     res = run_batch([ts], [s], [float(r5.clean)])
     assert res.error[0] is None, res.error[0]
     assert abs(res.yield_[0] - 0.05) < 1e-9
+
+
+ZERO_TIME_DATES = [
+    # (issue, maturity, settlement): whole period zero under 30/360 (F-04, fallback) ...
+    (D(2000, 1, 30), D(2000, 1, 31), D(2000, 1, 30)),
+    # ... and only DCF(S, M) zero, the period itself is not (D-004, yield undefined)
+    (D(2000, 4, 28), D(2004, 12, 31), D(2004, 12, 30)),
+]
+
+
+def _zero_and_fixed(issue: dt.date, maturity: dt.date) -> tuple[TermSheet, TermSheet]:
+    kw = {"issue_date": issue, "maturity_date": maturity, "frequency": 1, "day_count": "30/360 US"}
+    return make_ts(coupon_type="ZERO", coupon_rate="0", **kw), make_ts(coupon_rate="0", **kw)
+
+
+def test_D004_zero_coupon_settling_day_before_31st_maturity_has_undefined_yield() -> None:
+    # F-04 narrowed: the actual-days fallback is for a zero-length WHOLE period only (as AI-003).
+    zero, _ = _zero_and_fixed(D(2000, 4, 28), D(2004, 12, 31))
+    s = D(2004, 12, 30)
+    assert price(zero, s, Decimal("0.01")).dirty == price(zero, s, Decimal("0.5")).dirty == 100
+    assert not yield_defined(prepare(zero, s))
+    with pytest.raises(SolverError, match="every cash flow is at time 0"):
+        yield_from_price(zero, s, Decimal(100), clean=True)
+
+
+@pytest.mark.parametrize(("issue", "maturity", "settle"), ZERO_TIME_DATES)
+def test_zero_and_fixed_zero_coupon_consistent(
+    issue: dt.date, maturity: dt.date, settle: dt.date
+) -> None:
+    # Same dates, same single cash flow of 100: a ZERO and a FIXED 0 % bond must agree.
+    zero, fixed = _zero_and_fixed(issue, maturity)
+    for y in (Decimal("0.01"), Decimal("0.5")):
+        assert price(zero, settle, y) == price(fixed, settle, y)
+    assert yield_defined(prepare(zero, settle)) == yield_defined(prepare(fixed, settle))
+    batch_prices = price_batch([zero, fixed], [settle, settle], [0.01, 0.01])
+    assert batch_prices[0] == batch_prices[1]
+    res = run_batch([zero, fixed], [settle, settle], [99.0, 99.0])
+    assert res.error[0] == res.error[1]
+    assert np.array_equal(res.yield_[:1], res.yield_[1:], equal_nan=True)

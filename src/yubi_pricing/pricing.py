@@ -129,13 +129,15 @@ def _notional_length(start: dt.date, end: dt.date, icma: IcmaPeriod, f: int) -> 
 def _zero_time(ts: TermSheet, settlement: dt.date) -> Decimal:
     """``DCF(S, M)``; for ACT/ACT ICMA, summed over the schedule's periods.
 
-    30/360 can give ``DCF(S, M) = 0`` with ``S < M`` (Jan-30..Jan-31). As for coupon bonds
-    (AI-003), the time is then measured in actual days: ACT/ACT ICMA over the schedule's
-    periods, which equals the actual-days remaining fraction times the notional length.
+    30/360 can give the WHOLE issue..maturity period day-count length 0 (Jan-30..Jan-31).
+    As for a zero-length coupon period (AI-003, D-004), the time is then measured in actual
+    days: ACT/ACT ICMA over the schedule's periods. If only ``DCF(S, M)`` is 0 (S = Dec-30,
+    M = Dec-31, period otherwise normal), the convention result 0 stands (D-004).
     """
     if ts.day_count is not DayCount.ACT_ACT_ICMA:
-        t = year_fraction(settlement, ts.maturity_date, ts.day_count, eom=ts.eom)
-        if t > 0 or settlement == ts.maturity_date:
+        dc, eom, mat = ts.day_count, ts.eom, ts.maturity_date
+        t = year_fraction(settlement, mat, dc, eom=eom)
+        if t > 0 or settlement == mat or year_fraction(ts.issue_date, mat, dc, eom=eom) > 0:
             return t
     total = ZERO
     for cf in build_cashflows(ts).schedule.periods:
