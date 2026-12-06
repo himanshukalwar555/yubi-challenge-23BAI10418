@@ -12,6 +12,7 @@ import csv
 import datetime as dt
 import io
 import sys
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -84,7 +85,10 @@ def _load_portfolio(text: str) -> tuple[dict[str, TermSheet], dict[str, str]]:
     """Valid term sheets by id, and the validation message of each invalid entry by id."""
     sheets: dict[str, TermSheet] = {}
     invalid: dict[str, str] = {}
-    for item in load_portfolio_entries(text):
+    items = load_portfolio_entries(text)
+    ids = [i.get("bond_id") for i in items if isinstance(i, dict)]
+    seen = Counter(b.strip() for b in ids if isinstance(b, str) and b.strip())
+    for item in items:
         try:
             ts = parse_term_sheet(item)
         except TermSheetError as exc:
@@ -93,6 +97,9 @@ def _load_portfolio(text: str) -> tuple[dict[str, TermSheet], dict[str, str]]:
                 invalid[bond_id.strip()] = f"TermSheetError: {exc}"
             continue
         sheets[ts.bond_id] = ts
+    for bond_id in sorted(b for b, n in seen.items() if n > 1):  # F-04: ambiguous definition
+        sheets.pop(bond_id, None)
+        invalid[bond_id] = "duplicate bond_id in portfolio"
     return sheets, invalid
 
 

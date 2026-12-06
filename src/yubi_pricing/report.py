@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import csv
 import html
+import io
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -34,16 +36,22 @@ def _num(x: float, places: int = 10) -> str:
 
 
 def to_csv(rows: Sequence[Row]) -> str:
-    """Fixed-format CSV: same inputs -> byte-identical text (E2E-2)."""
-    lines = [",".join(COLUMNS)]
+    """Fixed-format RFC 4180 CSV: same inputs -> byte-identical text (E2E-2).
+
+    QUOTE_MINIMAL (F-07): only fields containing ``,``, ``"`` or a newline are quoted, so an
+    ordinary row is unchanged and any ``bond_id`` round-trips through a CSV reader.
+    """
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n", quoting=csv.QUOTE_MINIMAL)
+    writer.writerow(COLUMNS)
     for r in rows:
         values = [
             r.bond_id, r.settlement_date, _num(r.clean_price, 6), _num(r.yield_), _num(r.dirty),
             _num(r.accrued), _num(r.mod_duration), _num(r.convexity), _num(r.dv01),
             _num(r.z_spread_bp, 6), str(r.iterations), (r.error or "").replace(",", ";"),
         ]  # fmt: skip
-        lines.append(",".join(values))
-    return "\n".join(lines) + "\n"
+        writer.writerow(values)
+    return buf.getvalue()
 
 
 _STYLE = (
@@ -79,7 +87,7 @@ def to_html(
     out.append(f"<h2>Results (first {max_rows} rows + all error rows)</h2><table><tr>")
     out += [f"<th>{c}</th>" for c in COLUMNS] + ["</tr>"]
     for r in shown:
-        cells = to_csv([r]).splitlines()[1].split(",")
+        cells = list(csv.reader(io.StringIO(to_csv([r]))))[1]
         out.append(
             "<tr>"
             + "".join(
