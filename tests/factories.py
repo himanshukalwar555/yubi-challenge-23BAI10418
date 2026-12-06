@@ -8,7 +8,13 @@ from typing import Any
 
 from hypothesis import strategies as st
 
-from yubi_pricing.schema import BusinessDayConvention, DayCount, TermSheet, parse_term_sheet
+from yubi_pricing.schema import (
+    BusinessDayConvention,
+    Compounding,
+    DayCount,
+    TermSheet,
+    parse_term_sheet,
+)
 
 
 def make_ts(**overrides: Any) -> TermSheet:
@@ -37,6 +43,9 @@ def term_sheets(draw: st.DrawFn, *, stubs: bool = True) -> TermSheet:
         "eom": draw(st.booleans()),
         "bdc": draw(st.sampled_from(list(BusinessDayConvention))).value,
         "day_count": draw(st.sampled_from(list(DayCount))).value,
+        # all modes (audit F-06); SIMPLE with > 1 flow is rejected by prepare(), so pricing
+        # tests keep their SIMPLE single-flow `assume` guards
+        "compounding": draw(st.sampled_from(list(Compounding))).value,
         "coupon_rate": str(Decimal(draw(st.integers(min_value=0, max_value=2000))).scaleb(-4)),
     }
     span = (maturity - issue).days
