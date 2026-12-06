@@ -73,5 +73,5 @@ not digest; the solver accepts extreme negative yields; the report's isolation c
 **Tools:** Claude (chat) and Claude Code (Opus 5.5). Full log: `AI_LOG.md` (AI-001 to AI-008).
 **Flawed-AI instance (diagnosis & fix):** AI-008. Fixing a zero-coupon 30/360 bug (AI-004), the AI applied the
 actual-days fallback whenever settlement→maturity had zero day-count length, contradicting the whole-period
-rule of AI-003, so a zero and an identical fixed 0% bond priced differently. Widened property tests found it,
-QuantLib confirmed the boundary; the rule was narrowed and a consistency test added.
+rule of AI-003, so a zero and an identical fixed 0% bond priced differently. A widened property test surfaced the dates;
+a zero-vs-fixed QuantLib comparison exposed it; the rule was narrowed and a consistency test added.

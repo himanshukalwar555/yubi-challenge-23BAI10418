@@ -76,7 +76,7 @@
 **Tool:** Claude Code (Claude Opus 5.5)
 **Step / file:** S6 / `src/yubi_pricing/pricing.py::prepare`
 **What the AI generated:** The remaining-period fraction `w = DCF(S,N) / DCF(P,N)` with a guard that *raised* `DayCountError` when `DCF(P,N) == 0`, on the assumption that a real coupon period never has zero day-count length.
-**How it was detected:** Hypothesis (S7 test `test_PR_1_price_of_yield_round_trip`) generated a valid 1-day bond, issued 2000-01-30 and maturing 2000-01-31, under 30/360 US. Its only period has 30/360 length 0, so a valid term sheet could not be priced.
+**How it was detected:** Hypothesis (S7 test `test_PR_1_yield_of_price_round_trip`) generated a valid 1-day bond, issued 2000-01-30 and maturing 2000-01-31, under 30/360 US. Its only period has 30/360 length 0, so a valid term sheet could not be priced.
 **Technical diagnosis (root cause):** 30/360 conventions are not strictly monotone in calendar days: `DCF(30th, 31st) = 0`.
 **Fix:** When the period's day-count length is 0, the remaining fraction is measured in actual days: `days(S,N)/days(P,N)`. Accrued stays `O*c*DCF(P,S)` = 0. (Later found to diverge from QuantLib 1.36, which prices this bond at 100 for any yield; kept deliberately, see D-004.)
 **Regression test:** `tests/test_pricing.py::test_zero_length_30_360_period_is_priced`. (An earlier version of this entry also claimed the Hypothesis example database replays the case; that was false, since `database=None`; audit finding F-12.)
@@ -131,7 +131,7 @@
 **Tool:** Claude (claude.ai chat, Opus 5.5) wrote the fix instruction; Claude Code (Opus 5.5) implemented it
 **Step / file:** `src/yubi_pricing/pricing.py::_zero_time` (commit 9d4a244)
 **What the AI generated:** The AI-004 fix applied the actual-days fallback whenever settlement→maturity had zero 30/360 length (`if t > 0 or S == M: return t`). AI-003 applies it only when the *whole* period has zero length.
-**How it was detected:** After the strategy was widened (AI-006), Hypothesis hit a zero issued 2000-04-28, maturing 2004-12-31, settling 2004-12-30. A side-by-side check with QuantLib 1.36 showed this zero got a yield (99.99728 at 1%, 99.88928 at 50%), while a fixed 0%-coupon bond with identical dates and cash flows was yield-undefined (100 at both), as in QuantLib.
+**How it was detected:** After the strategy was widened (AI-006), Hypothesis found a FIXED 0%-coupon bond (issued 2000-04-28, maturing 2004-12-31, settling 2004-12-30) with an undefined yield, breaking RK-2. A ZERO with the same dates was then built for a QuantLib side-by-side check, and that comparison exposed the inconsistency. QuantLib 1.36 showed the zero got a yield (99.99728 at 1%, 99.88928 at 50%), while a fixed 0%-coupon bond with identical dates and cash flows was yield-undefined (100 at both), as in QuantLib.
 **Technical diagnosis (root cause):** The fix instruction stated the condition too broadly, and the implementation followed it literally. Two instruments with identical cash flows followed different rules.
 **Fix:** Commit 0e3a875: fallback only when the whole issue→maturity period has zero length, the same rule as AI-003. D-004 states the full rule and the QuantLib comparison.
 **Regression test:** `test_D004_zero_coupon_settling_day_before_31st_maturity_has_undefined_yield` (failed before, passes after) and `test_zero_and_fixed_zero_coupon_consistent` (F-04 and 2004 dates, scalar and batch; the 2004 case failed before).
