@@ -27,7 +27,7 @@ from numpy.typing import NDArray
 from yubi_pricing.errors import PricingError
 from yubi_pricing.pricing import Prepared, prepare
 from yubi_pricing.schema import Compounding, TermSheet
-from yubi_pricing.solver import yield_bracket, yield_defined
+from yubi_pricing.solver import undefined_yield_reason, yield_bracket, yield_defined
 from yubi_pricing.vector import F64, Arrays, domain_ok, price_derivs, solve_yields
 
 _STATUS_MESSAGES = {
@@ -109,9 +109,8 @@ def _run_chunk(args: tuple[Sequence[TermSheet], Sequence[dt.date], Sequence[floa
     preps, ok_rows, errors = _prepare_rows(sheets, settlements)
     for i, prep in zip(ok_rows, preps, strict=True):
         if not yield_defined(prep):
-            errors[i] = (
-                "SolverError: settlement is the maturity date: price is independent of yield"
-            )
+            reason = undefined_yield_reason(sheets[i], settlements[i])
+            errors[i] = f"SolverError: {reason}: price is independent of yield"
     keep = [k for k, i in enumerate(ok_rows) if errors[i] is None]
     preps, ok_rows = [preps[k] for k in keep], [ok_rows[k] for k in keep]
     out = {name: _empty(n) for name in ("y", "dirty", "clean", "acc", "mod", "conv", "dv01")}

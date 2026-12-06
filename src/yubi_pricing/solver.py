@@ -94,8 +94,15 @@ def yield_bracket(prep: Prepared) -> tuple[Decimal, Decimal]:
 
 
 def yield_defined(prep: Prepared) -> bool:
-    """False at S == M (PR-7, D-001): every exponent is 0, so price does not depend on y."""
+    """False when every exponent is 0 (S == M, PR-7, D-001): price does not depend on y."""
     return any(e > 0 for e in prep.exponents)
+
+
+def undefined_yield_reason(ts: TermSheet, settlement: dt.date) -> str:
+    """Why ``yield_defined`` is False; "maturity date" is said only when S == M."""
+    if settlement == ts.maturity_date:
+        return f"settlement {settlement} is the maturity date"
+    return f"every cash flow is at time 0 from settlement {settlement} under {ts.day_count}"
 
 
 def yield_from_price(
@@ -105,7 +112,7 @@ def yield_from_price(
     prep = prepare(ts, settlement)
     if not yield_defined(prep):
         raise SolverError(
-            f"settlement {settlement} is the maturity date: price is independent of yield"
+            f"{undefined_yield_reason(ts, settlement)}: price is independent of yield"
         )
     target = DEC.add(quote, prep.accrued) if clean else quote
     if target <= 0:

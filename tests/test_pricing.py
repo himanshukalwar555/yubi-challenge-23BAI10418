@@ -17,10 +17,12 @@ from hypothesis import strategies as st
 from factories import make_ts, term_sheets
 from yubi_pricing.cashflows import build_cashflows
 from yubi_pricing.daycount import year_fraction
+from yubi_pricing.engine import price_batch, run_batch
 from yubi_pricing.errors import TermSheetError
 from yubi_pricing.pricing import prepare, price
 from yubi_pricing.schedule import generate_schedule
 from yubi_pricing.schema import CouponType, DayCount, TermSheet
+from yubi_pricing.solver import yield_from_price
 
 D = dt.date
 TOL = Decimal("1e-12")  # INVARIANTS: Decimal path, price per 100 face
@@ -301,3 +303,29 @@ def test_zero_length_30_360_period_is_priced() -> None:
     )
     r = price(ts, D(2000, 1, 30), Decimal("0.05"))
     assert r.accrued == 0 and 0 < r.dirty <= 100
+
+
+def test_zero_coupon_zero_length_30_360_is_priced() -> None:
+    # Audit F-04: a ZERO bond Jan-30..Jan-31 has 30/360 time 0 although S < M. It must still
+    # depend on yield (actual-days fallback, as AI-003), and the yield must round-trip on both
+    # the Decimal scalar path and the float64 batch path.
+    ts = make_ts(
+        issue_date=D(2000, 1, 30),
+        maturity_date=D(2000, 1, 31),
+        frequency=1,
+        day_count="30/360 US",
+        coupon_type="ZERO",
+        coupon_rate="0",
+    )
+    s = D(2000, 1, 30)
+    r5, r50 = price(ts, s, Decimal("0.05")), price(ts, s, Decimal("0.50"))
+    assert r5.dirty > r50.dirty
+    assert abs(r5.dirty - Decimal(100) / Decimal("1.05") ** (Decimal(1) / Decimal(365))) < TOL
+    assert abs(yield_from_price(ts, s, r5.clean, clean=True).value - Decimal("0.05")) < Decimal(
+        "1e-10"
+    )
+    batch = price_batch([ts, ts], [s, s], [0.05, 0.50])
+    assert batch[0] > batch[1]
+    res = run_batch([ts], [s], [float(r5.clean)])
+    assert res.error[0] is None, res.error[0]
+    assert abs(res.yield_[0] - 0.05) < 1e-9
