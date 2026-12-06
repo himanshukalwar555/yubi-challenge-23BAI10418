@@ -32,8 +32,15 @@ docker-build:
 
 # THE one-command run required by the challenge (< 3 minutes)
 # (no `mkdir -p out`: under Windows cmd.exe it fails when out/ exists; docker -v creates it)
+# `make run DATA=<dir>`: price your own data; <dir> must hold portfolio.json, quotes.csv,
+# curve.csv and demand.csv. It is mounted read-only in place of data/sample.
+DATA ?=
 run: docker-build
+ifeq ($(strip $(DATA)),)
 	docker run --rm -v "$(CURDIR)/out:/app/out" $(IMAGE)
+else
+	docker run --rm -v "$(abspath $(DATA)):/app/data/sample:ro" -v "$(CURDIR)/out:/app/out" $(IMAGE)
+endif
 
 wordcount:
 	uv run python scripts/wordcount.py SUBMISSION.md
