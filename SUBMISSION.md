@@ -67,7 +67,7 @@ Audit re-runs measured higher throughput on every metric; the table keeps commit
 **Bottlenecks at 10x & remediation:** Decimal `prepare` is 72% of batch time. Remedies: cache schedules by
 term-sheet signature, parallelise `prepare`, bucket rows by cash-flow count, compile schedule code if needed.
 **Known limitations:** CI property tests are derandomized (fresh seeds run in audit); base images pinned by tag,
-not digest; the solver accepts extreme negative yields; the report's isolation check counts engine errors only.
+not digest; the solver accepts extreme negative yields; the report's isolation check counts engine errors only. End-to-end ≈9 ms/row because the self-check re-prices the batch; container runs as root; spreadsheet formula prefixes in ids are not neutralised.
 
 ## 8. AI Assistance Audit Log
 **Tools:** Claude (chat) and Claude Code (Opus 5.5). Full log: `AI_LOG.md` (AI-001 to AI-008).

@@ -136,3 +136,68 @@
 **Fix:** Commit 0e3a875: fallback only when the whole issue→maturity period has zero length, the same rule as AI-003. D-004 states the full rule and the QuantLib comparison.
 **Regression test:** `test_D004_zero_coupon_settling_day_before_31st_maturity_has_undefined_yield` (failed before, passes after) and `test_zero_and_fixed_zero_coupon_consistent` (F-04 and 2004 dates, scalar and batch; the 2004 case failed before).
 **Lesson:** A fix for an edge case must use the same rule as earlier fixes for similar cases. Add a consistency invariant: identical cash flows → identical price and yield definition.
+
+---
+
+**ID:** AI-009
+**Date/time IST:** 2026-12-06 ~14:30 (detected), 15:29 (fixed)
+**Tool:** Claude Code (Opus 5.5)
+**Step / file:** S7 / `src/yubi_pricing/pricing.py::prepare` (line from commit b975fe6)
+**What the AI generated:** The remaining fraction of the current coupon period as `w = DCF(S,N)/DCF(P,N)` for every day count, including 30/360.
+**How it was detected:** Pre-evaluation audit F-09. 300 out-of-sample bonds were priced by QuantLib 1.36 from hidden yields (`audit_tmp/gen_oos.py oos 424242 300 200`), run through the CLI, and compared with `python -I audit_tmp/analyze_oos.py oos_out/results.csv oos/expected.csv`. 30/360 US bond OOS/424242/00175, settling 2041-07-31, had |dy| = 8.711e-03.
+**Technical diagnosis (root cause):** 30/360 is not additive. `DCF(P,S) = 330/360` but `DCF(S,N) = 31/360`, so accrued plus remaining time came to 361/360 of a period. QuantLib and Excel (`COUPDAYSNC`) use E - A: `w = 1 - DCF(P,S)/DCF(P,N)`.
+**Fix:** Commit 782a4d3 (D-006): E - A for 30/360 US and 30E/360. The AI-003/D-004 rules are unchanged. 298/300 oracle bonds now match exactly; ICMA and the other day counts are byte-identical. The remaining 2 gaps are the February end-of-month rule and are left OPEN in D-006.
+**Regression test:** `test_F09_settlement_on_31st_matches_quantlib_usa` (failed before, passes after); `test_F09_feb_end_without_eom_matches_quantlib_bond_basis`; strict xfail `test_F09_feb_end_without_eom_vs_quantlib_usa`.
+**Lesson:** Oracle tests must include settlement dates on the 31st and at the end of February; regular mid-month dates hide day-count non-additivity.
+
+---
+
+**ID:** AI-010
+**Date/time IST:** 2026-12-06 ~14:35 (detected), 15:33 (fixed)
+**Tool:** Claude Code (Opus 5.5)
+**Step / file:** S10 / `src/yubi_pricing/engine.py::_prepare_rows` (commit 4eadfee)
+**What the AI generated:** Per-row isolation that caught only `PricingError`. A `decimal.Overflow` raised while building cash flows escaped and aborted the whole batch.
+**How it was detected:** Audit F-03. A sample portfolio with `"face": 1e999999999` (a JSON number literal) passes schema validation. Run with `audit_tmp/run_measured.sh h_hugeexp_json ...`, it died with `decimal.Overflow: [<class 'decimal.Overflow'>]` in `cashflows.py:64`, exit 1 and no results.csv.
+**Technical diagnosis (root cause):** The Decimal context traps Overflow/InvalidOperation, and those are `ArithmeticError` subclasses, not `PricingError`. The isolation boundary assumed every failure was a typed library error.
+**Fix:** Commit 7d46809: `_prepare_rows` also catches `ArithmeticError` and flags the row "ArithmeticError: Overflow in Decimal arithmetic (values out of range)".
+**Regression test:** `test_F03_huge_face_flags_that_row_and_prices_the_rest` (failed before, passes after).
+**Lesson:** An isolation boundary must catch what the arithmetic can raise, not only the library's own exception types.
+
+---
+
+**ID:** AI-011
+**Date/time IST:** 2026-12-06 ~14:35 (detected), 15:33 (fixed)
+**Tool:** Claude Code (Opus 5.5)
+**Step / file:** `src/yubi_pricing/cli.py::run`, `demo.py::main` (commit 81ae34e)
+**What the AI generated:** Input files read with `read_text("utf-8")` and no top-level handling. A BOM in portfolio.json, one non-UTF-8 byte, 10,000-deep JSON, a 100,000-digit integer, or an empty curve or demand file each ended in a raw traceback, with no output.
+**How it was detected:** Audit F-06, the hostile-file suite (`audit_tmp/gen_hostile.py`, each case run in Docker with `run_measured.sh`). For example, bom_portfolio printed `TermSheetError: invalid JSON: Unexpected UTF-8 BOM`, and deep_json printed `RecursionError`.
+**Technical diagnosis (root cause):** Only row-level failures were designed for. File-level failures, including four untyped ones (UnicodeDecodeError, RecursionError, ValueError, decimal.Overflow), had no boundary.
+**Fix:** Commit 7d46809: each file is loaded through `_load`, which raises a typed `InputFileError` naming the file. `cli.main`/`demo.main` print `error: <file>: <reason>` and exit 2. portfolio.json is read as `utf-8-sig`.
+**Regression test:** `test_F06_bom_portfolio_is_accepted` and `test_F06_bad_input_file_is_one_line_exit_2` (non-UTF-8 quotes, deep JSON, header-only curve); all failed before.
+**Lesson:** Test whole-file hostile inputs, not just bad rows.
+
+---
+
+**ID:** AI-012
+**Date/time IST:** 2026-12-06 ~14:35 (detected), 15:37 (fixed)
+**Tool:** Claude Code (Opus 5.5)
+**Step / file:** `src/yubi_pricing/cli.py::_load_portfolio` (commit 81ae34e)
+**What the AI generated:** `sheets[ts.bond_id] = ts`, so a bond_id defined twice was silently priced with the last definition.
+**How it was detected:** Audit F-04. The sample portfolio plus a second SAMPLE-0002 entry with coupon 0.2 (`audit_tmp/hostile/dup_portfolio`) returned `self-check: ALL PASS`, and SAMPLE-0002's yield moved from 0.1054000005 to 0.3245960497 with no flag.
+**Technical diagnosis (root cause):** A dict keyed by id was used without checking for uniqueness. An ambiguous input was resolved silently instead of being rejected.
+**Fix:** Commit 371ce9e: duplicate ids are removed from the priced set, and every quote for them is flagged "duplicate bond_id in portfolio".
+**Regression test:** `test_F04_duplicate_bond_id_flags_every_quote_for_it` (failed before, passes after).
+**Lesson:** Building a map from input data needs an explicit uniqueness rule.
+
+---
+
+**ID:** AI-013
+**Date/time IST:** 2026-12-06 ~14:30 (detected), 15:37 (fixed)
+**Tool:** Claude Code (Opus 5.5)
+**Step / file:** S12 / `src/yubi_pricing/report.py::to_csv` (commit 24d5208)
+**What the AI generated:** results.csv built with `",".join(values)` and no quoting. Only the error column had commas replaced. `to_html` re-split each line on `,`.
+**How it was detected:** Audit F-07. Ids containing `,`, a newline or a leading `"` (`audit_tmp/gen_inj.py`) produced `csv.reader rows 14 lens [1, 12, 13]` where 16 rows of 12 fields were expected.
+**Technical diagnosis (root cause):** A hand-rolled CSV writer assumed text fields never contain delimiters. bond_id and settlement_date are echoed from input.
+**Fix:** Commit 371ce9e: `csv.writer` with QUOTE_MINIMAL and `"\n"`; `to_html` reads rows back with `csv.reader`. Sample and OOS outputs are byte-identical to before.
+**Regression test:** `test_F07_results_csv_round_trips_any_bond_id` (failed before, passes after).
+**Lesson:** Use the standard CSV writer for any field that echoes input.
