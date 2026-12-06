@@ -60,7 +60,7 @@ ADVERSARIAL = {
 def test_every_invariant_id_has_a_test() -> None:
     text = (ROOT / "docs" / "INVARIANTS.md").read_text("utf-8")
     ids = re.findall(r"\*\*([A-Z0-9]+-\d+)\*\*", text)
-    assert len(ids) >= 40
+    assert len(ids) == 42  # exactly the IDs in docs/INVARIANTS.md (audit F-08)
     missing = [
         i for i in ids if not any(t.startswith(f"test_{i.replace('-', '_')}_") for t in DEFINED)
     ]
