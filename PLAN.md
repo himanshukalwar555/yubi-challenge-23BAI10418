@@ -125,3 +125,4 @@ Priority: **M** = MUST · **S** = SHOULD · **X** = STRETCH. Time budget in minu
 | 2026-12-06 03:56 | S15 | PARTIAL: cold fresh-clone make run 111.7 s (<180); freeze-check blocked only on SUBMISSION header (user) | 514f50e |
 | 2026-12-06 03:57 | S16 | STARTED early (S15 blocked on user): README architecture + SUBMISSION.md DRAFT (691 words, header = user) | see git log |
 | 2026-12-06 05:10 | S15 | DONE: SUBMISSION header filled; freeze-check green; make check 242 passed, 1 skipped | 6cfe6b9 |
+| 2026-12-06 05:20 | S6/D-001 | D-001 decided (S == M priced), D-002 approved; PR-7 unskipped; 321 passed, 0 skipped | see git log |

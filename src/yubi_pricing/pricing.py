@@ -1,5 +1,7 @@
 """Scalar reference pricer in exact Decimal arithmetic (DESIGN section 3, D-002).
 
+Settlement on maturity (S == M, PR-7, D-001): the flows due on M get ``e = 0``.
+
 Notation: settlement ``S``; current period ``[P, N)`` with ``P <= S < N``; future flows
 ``CF_k`` (per 100 face) on unadjusted coupon dates ``d_k > S``; frequency ``f``.
 
@@ -24,7 +26,7 @@ import datetime as dt
 from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Context, Decimal, DivisionByZero, InvalidOperation, Overflow
 
-from yubi_pricing.cashflows import build_cashflows
+from yubi_pricing.cashflows import CashFlow, build_cashflows
 from yubi_pricing.daycount import IcmaPeriod, year_fraction
 from yubi_pricing.errors import TermSheetError
 from yubi_pricing.numeric import DEC, ONE, ZERO, ratio
@@ -64,10 +66,8 @@ def prepare(ts: TermSheet, settlement: dt.date) -> Prepared:
     """Cash flows, exponents and accrued interest for ``ts`` settled on ``settlement``."""
     if settlement < ts.issue_date:
         raise _invalid("settlement_before_issue", f"settlement {settlement} before issue")
-    if settlement >= ts.maturity_date:  # D-001 pending: S == M is rejected for now
-        raise _invalid(
-            "settlement_not_before_maturity", f"settlement {settlement} not before maturity"
-        )
+    if settlement > ts.maturity_date:  # D-001: S == M is priced (PR-7), S > M is not
+        raise _invalid("settlement_after_maturity", f"settlement {settlement} after maturity")
     f = int(ts.frequency)
     scale = DEC.divide(HUNDRED, ts.face)
     flows = build_cashflows(ts).flows
@@ -76,6 +76,8 @@ def prepare(ts: TermSheet, settlement: dt.date) -> Prepared:
         t = _zero_time(ts, settlement)
         return Prepared((HUNDRED,), (DEC.multiply(Decimal(f), t),), f, ts.compounding, ZERO, t)
 
+    if settlement == ts.maturity_date:
+        return _on_maturity(ts, flows, scale)
     future = [cf for cf in flows if cf.period.end > settlement]
     if ts.compounding is Compounding.SIMPLE and len(future) > 1:
         raise _invalid(
@@ -103,6 +105,20 @@ def prepare(ts: TermSheet, settlement: dt.date) -> Prepared:
     )
     amounts = tuple(DEC.multiply(cf.amount, scale) for cf in future)
     return Prepared(amounts, tuple(exponents), f, ts.compounding, accrued, to_next)
+
+
+def _on_maturity(ts: TermSheet, flows: tuple[CashFlow, ...], scale: Decimal) -> Prepared:
+    """PR-7 (D-001): S == M. The flows due on M are paid now (e = 0, DF = 1 in every mode),
+    so Dirty = final cash flow for any yield, and the whole last coupon has accrued:
+    Accrued = O * c * DCF(P, M), hence Clean = outstanding principal (100 for a bullet)."""
+    due = [cf for cf in flows if cf.period.end == ts.maturity_date]
+    last = due[-1]
+    dcf = year_fraction(
+        last.period.start, last.period.end, ts.day_count, eom=ts.eom, icma=last.period.icma
+    )
+    accrued = DEC.multiply(DEC.multiply(DEC.multiply(last.outstanding, ts.coupon_rate), dcf), scale)
+    amounts = tuple(DEC.multiply(cf.amount, scale) for cf in due)
+    return Prepared(amounts, (ZERO,) * len(due), int(ts.frequency), ts.compounding, accrued, ZERO)
 
 
 def _notional_length(start: dt.date, end: dt.date, icma: IcmaPeriod, f: int) -> Decimal:

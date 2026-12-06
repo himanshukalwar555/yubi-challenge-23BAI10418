@@ -15,12 +15,8 @@ Last updated: 2026-12-06 03:57 IST, by Claude Code (overnight autonomous session
    config). Keep the `Co-Authored-By: Claude` trailer (user decided). Never force-push. Push after every step (credentials cached).
 
 ## Waiting on the user (ask at the start of the next session)
-- **D-001** (DECISIONS): settlement == maturity → price it (PR-7) or reject? Currently REJECTED; `test_PR_7_*` is skipped with reason.
-  If the user says "price it": in `pricing.prepare`, allow S == M (one remaining flow on M with e = 0, so dirty = final flow and
-  clean = 100 when accrual is complete), unskip the test, add `S > M -> TermSheetError`.
-- **D-002** (DECISIONS): stub-period exponents (notional periods). Implemented provisionally; needs approval.
+- D-001 DECIDED (S == M priced, PR-7 unskipped; yield at S == M -> SolverError) and D-002 APPROVED, both 2026-12-06 05:15 IST.
 - **D-003**: solver tol 1e-15 on the Decimal path (tighter than DESIGN). FYI only.
-- `SUBMISSION.md` header: full name, college, roll number.
 - Was the starter kit AI-generated? Its `freeze_check.py` lint failure and the `mkdir -p out` Makefile bug (C-6) would then be AI_LOG entries.
 - `AI_LOG.md` §2 "Where AI was NOT trusted": the user writes it.
 
@@ -30,7 +26,7 @@ schema (term sheet, JSON) → dates/daycount/calendars → schedule → cashflow
 sample/cli/report/demo. Errors: `errors.py` (all derive from `PricingError`; `TermSheetError.rules` has rule codes).
 
 ## Facts and numbers so far (all from commands actually run)
-- Tests: 242 passed, 1 skipped (PR-7). `make check` ~2 min, ~4 min with QuantLib installed (oracle 2,000 bonds).
+- Tests: 321 passed, 0 skipped (after D-001). `make check` ~2 min, ~4 min with QuantLib installed (oracle 2,000 bonds).
 - Coverage 97% (`make coverage`; raw: docs/benchmarks/coverage_2026-12-06.txt).
 - QuantLib oracle: 1,999/2,000 match; 1 documented ICMA convention difference (DEFENSE F-26).
 - `make run` COLD (fresh clone, all Docker caches/images removed): **111.7 s**, EXIT 0 (image 419 MB, `--no-dev`). Cached: ~14 s.

@@ -93,11 +93,20 @@ def yield_bracket(prep: Prepared) -> tuple[Decimal, Decimal]:
     return _LOWER_FRACTION, UPPER_YIELD
 
 
+def yield_defined(prep: Prepared) -> bool:
+    """False at S == M (PR-7, D-001): every exponent is 0, so price does not depend on y."""
+    return any(e > 0 for e in prep.exponents)
+
+
 def yield_from_price(
     ts: TermSheet, settlement: dt.date, quote: Decimal, *, clean: bool
 ) -> SolveResult:
     """Yield for a clean or dirty price per 100 face (``SolverError`` if unattainable)."""
     prep = prepare(ts, settlement)
+    if not yield_defined(prep):
+        raise SolverError(
+            f"settlement {settlement} is the maturity date: price is independent of yield"
+        )
     target = DEC.add(quote, prep.accrued) if clean else quote
     if target <= 0:
         raise SolverError(f"price {quote} implies a non-positive dirty price")

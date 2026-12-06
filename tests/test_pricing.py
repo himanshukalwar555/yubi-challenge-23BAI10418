@@ -108,14 +108,35 @@ def test_PR_6_zero_coupon_closed_form(
     assert r.accrued == 0 and r.clean == r.dirty
 
 
-# --- PR-7 (blocked on D-001) ---------------------------------------------------
-@pytest.mark.skip(
-    reason="D-001 pending user decision: is settlement == maturity priced (PR-7) or rejected?"
+# --- PR-7 settlement on maturity (D-001: priced; S > M rejected) ---------------------
+@pytest.mark.parametrize(
+    "dc", ["ACT/360", "ACT/365F", "30/360 US", "30E/360", "ACT/ACT ISDA", "ACT/ACT ICMA"]
 )
-def test_PR_7_settlement_on_maturity() -> None:  # pragma: no cover
-    ts = make_ts()
-    r = price(ts, ts.maturity_date, Decimal("0.05"))
-    assert r.clean == 100
+@pytest.mark.parametrize("mode", ["PERIODIC", "ANNUAL", "CONTINUOUS", "SIMPLE"])
+@pytest.mark.parametrize("y", [Decimal("-0.01"), Decimal("0.05"), Decimal(3)])
+def test_PR_7_settlement_on_maturity(dc: str, mode: str, y: Decimal) -> None:
+    ts = make_ts(day_count=dc, compounding=mode)
+    final = build_cashflows(ts).flows[-1]
+    r = price(ts, ts.maturity_date, y)
+    assert abs(r.dirty - final.amount) < TOL  # dirty = final cash flow, whatever the yield
+    assert abs(r.clean - 100) < TOL  # the whole last coupon has accrued
+    assert abs(r.accrued + 100 - final.amount) < TOL
+
+
+def test_PR_7_zero_coupon_on_maturity() -> None:
+    ts = make_ts(coupon_type="ZERO", coupon_rate="0")
+    r = price(ts, ts.maturity_date, Decimal("0.07"))
+    assert r.dirty == 100 and r.clean == 100 and r.accrued == 0
+
+
+@given(ts=term_sheets(), y=yields)
+def test_PR_7_any_bond_on_maturity_prices_final_flows(ts: TermSheet, y: Decimal) -> None:
+    scale = Decimal(100) / ts.face
+    due = sum(cf.amount for cf in build_cashflows(ts).flows if cf.period.end == ts.maturity_date)
+    r = price(ts, ts.maturity_date, y)
+    assert abs(r.dirty - due * scale) < TOL
+    assert r.clean + r.accrued == r.dirty
+    assert all(e == 0 for e in prepare(ts, ts.maturity_date).exponents)
 
 
 # --- PR-9 determinism across processes and hash seeds --------------------------
@@ -230,7 +251,7 @@ def test_simple_compounding_multiple_flows_rejected() -> None:
 
 @pytest.mark.parametrize(
     ("settle", "rule"),
-    [(D(2019, 1, 1), "settlement_before_issue"), (D(2031, 1, 1), "settlement_not_before_maturity")],
+    [(D(2019, 1, 1), "settlement_before_issue"), (D(2030, 1, 16), "settlement_after_maturity")],
 )
 def test_settlement_out_of_range_rejected(settle: dt.date, rule: str) -> None:
     with pytest.raises(TermSheetError) as exc:

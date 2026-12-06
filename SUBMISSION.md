@@ -37,7 +37,7 @@ uses padded (N×K) arrays, where every mode is `DF = exp(−p·L(y))`, so price,
 rtsafe solver runs per row. Accumulation is column-wise, so results are identical for any chunk size or worker count.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-**Guaranteed invariants:** all 42 INVARIANTS IDs map to tests (41 run; PR-7 waits on D-001). A traceability test
+**Guaranteed invariants:** all 42 INVARIANTS IDs map to tests (all run, none skipped). A traceability test
 fails if any ID or adversarial row loses its test. Examples: price↔yield round trip (1e-12), `clean+accrued==dirty` exactly
 (20-dp quantisation), monotonicity, par at coupon, batch==scalar, chunk, permutation and process invariance,
 and output identical under different PYTHONHASHSEED values.

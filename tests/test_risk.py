@@ -111,3 +111,10 @@ def test_golden_textbook_duration() -> None:
     mac = sum(t * p for (t, _), p in zip(flows, pv, strict=True)) / sum(pv)
     assert abs(r.mac_duration - mac) < Decimal("1e-20")
     assert str(r.mac_duration)[:10] == "1.92723570"  # exact rational: 1.9272357043...
+
+
+def test_PR_7_risk_on_maturity_is_zero() -> None:
+    """D-001: the final flow is paid at t = 0, so it has no rate sensitivity."""
+    ts = make_ts()
+    r = risk(ts, ts.maturity_date, Decimal("0.05"))
+    assert r.mac_duration == 0 and r.mod_duration == 0 and r.convexity == 0 and r.dv01 == 0

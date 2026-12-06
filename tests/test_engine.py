@@ -171,3 +171,13 @@ def test_one_invalid_row_does_not_break_batch(
 
 def test_empty_batch() -> None:
     assert len(run_batch([], [], [])) == 0
+
+
+def test_PR_7_batch_on_maturity() -> None:
+    """D-001: price_batch prices S == M; run_batch reports the undefined yield per row."""
+    ts = make_ts()
+    on_m, before = ts.maturity_date, dt.date(2024, 3, 1)
+    assert price_batch([ts], [on_m], [0.05])[0] == pytest.approx(102.5, abs=1e-12)
+    res = run_batch([ts, ts], [on_m, before], [100.0, 100.0])
+    assert np.isnan(res.yield_[0]) and res.error[0] is not None and "maturity" in res.error[0]
+    assert res.error[1] is None and np.isfinite(res.yield_[1])

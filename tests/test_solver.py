@@ -116,3 +116,11 @@ def test_zero_coupon_yield() -> None:
     ts = make_ts(coupon_type="ZERO", coupon_rate="0")
     res = yield_from_price(ts, D(2024, 3, 1), Decimal(80), clean=True)
     assert abs(price(ts, D(2024, 3, 1), res.value).clean - 80) < Decimal("1e-12")
+
+
+@pytest.mark.parametrize("quote", [Decimal("100"), Decimal("99"), Decimal("101")])
+def test_PR_7_yield_undefined_on_maturity(quote: Decimal) -> None:
+    """D-001: at S == M the price does not depend on y, so no yield is returned."""
+    ts = make_ts()
+    with pytest.raises(SolverError, match="maturity"):
+        yield_from_price(ts, ts.maturity_date, quote, clean=True)
