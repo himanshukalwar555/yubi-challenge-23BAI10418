@@ -10,7 +10,19 @@
 | _other (Copilot, etc.)_ | | |
 
 ## 2. Where AI was NOT trusted (human-owned decisions)
-- _e.g. final choice of rounding convention, benchmark interpretation, trade-off narrative_
+<!-- DRAFT by Claude Code (2026-12-06 ~06:00 IST) from what the repo records. The author must check each line,
+     rephrase it, delete anything untrue, and add their own items, then delete this comment. -->
+- **Privacy of my identity.** The AI's first commits used my personal email. I refused to publish it in a public repo:
+  history was rewritten to my GitHub noreply address before the first push, and I recreated the GitHub repo empty so no
+  force-push was needed (DEFENSE_NOTES C-2).
+- **Attribution.** I chose to keep the `Co-Authored-By: Claude` trailer on every commit, so AI involvement is visible in
+  the history rather than hidden.
+- **Submission text and defense narrative.** The AI drafted SUBMISSION.md from measured numbers; I rewrote it in my own
+  words and checked every number against `docs/benchmarks/` (also enforced by `tests/test_docs.py`).
+- _[Add your own: e.g. diffs you read and pushed back on, design choices from the planning chat you changed, anything
+  you verified by hand. Only real ones.]_
+- Transparency: D-001 (settlement on maturity) and D-002 (stub exponents) were **not** human-owned. I delegated both
+  to Claude Code; its reasoning is in `docs/DECISIONS.md`, and I must be able to defend it.
 
 ## 3. Flawed-AI instances (need >= 1 real one)
 
