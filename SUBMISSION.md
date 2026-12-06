@@ -3,48 +3,49 @@
 **Candidate Name:** Himanshu Kalwar
 **Institution & Roll Identifier:** Vellore Institute of Technology | 23BAI10418
 **GitHub Repository Link:** https://github.com/himanshukalwar555/yubi-challenge-23BAI10418
-**Target Commit Hash:** see submission message / tag `submission`
-
-<!-- DRAFT written by Claude Code overnight (2026-12-06 ~04:00 IST) from measured numbers; the author must review,
-     edit into their own words before submitting (D-001/D-002 decided 2026-12-06). HARD LIMIT: 800 words (make wordcount). -->
+**Target Commit Hash:** {FINAL_SHA} (also tagged `submission`)
 
 ## 1. Problem Definition
-Price fixed-income instruments exactly from their term sheets: schedules, day counts, business days, accrued
-interest, price-yield in both directions, and risk. Also price off a zero curve (z-spread) and model demand
-elasticity. Results must be correct to the last convention, deterministic, and fast on large, messy portfolios.
+Price fixed-income instruments exactly from term sheets: schedules, day counts, business days, accrued interest,
+price-yield both ways, risk, z-spreads and demand elasticity. Results must be convention-exact, deterministic,
+and robust on large, messy portfolios.
 
 ## 2. Solution Approach with Use Case
 **User flow:**
 1. Provide term sheets (JSON), quotes (CSV), a zero curve and demand data, or use the seeded sample.
 2. `make run`: validate → schedules and cash flows → batch yields, prices and risk → z-spreads → elasticity → invariant self-check.
-3. Read `out/results.csv` (one row per quote; invalid rows flagged, never dropped) and `out/report.html`.
+3. Read `out/results.csv` (one row per quote; invalid rows flagged with a reason, never dropped) and `out/report.html`.
 
 **Decision trade-offs:**
 - An exact `Decimal` reference path plus a float64 vectorised path, proven to agree (PR-8).
-- Our own safeguarded Newton instead of SciPy: full control of failure modes, typed errors.
+- Own safeguarded Newton instead of SciPy: controlled failure modes, typed errors.
+- "Price elasticity of demand" is modelled as constant-elasticity RFQ demand against price (OLS with a bootstrap
+  CI). Bond price-yield elasticity (−ModDur·y) is also implemented.
 
 ## 3. User Interface Design
-A one-command CLI with a static HTML report (summary, invariant PASS/FAIL table, results, every error row).
-No server, so nothing can crash at evaluation.
+One-command CLI plus a static HTML report (summary, invariant PASS/FAIL table, results, error rows). No server.
 
 ## 4. System Architecture & Technical Approach
 **Formulation:** Street convention `Dirty = Σ CF_k (1+y/f)^-e_k`. The exponents are notional coupon periods from
 settlement (`e_k = w + k - 1` for regular bonds; stub periods are weighted by their ICMA length, D-002).
 Annual, continuous and simple compounding are also supported. Accrued = `O·c·DCF(P,S)`, clean = dirty − accrued.
-**Data structures / algorithms:** Frozen pydantic term sheets. Month arithmetic is always computed from the
-schedule anchor, so month-end clamping cannot drift. ICMA reference periods lie on the bond's own grid. The batch
-uses padded (N×K) arrays, where every mode is `DF = exp(−p·L(y))`, so price, P′ and P″ come in one pass. A masked
-rtsafe solver runs per row. Accumulation is column-wise, so results are identical for any chunk size or worker count.
+**Data structures / algorithms:** Frozen pydantic term sheets. Month arithmetic runs from the schedule anchor,
+so month-end clamping cannot drift. The batch uses padded (N×K) arrays, where every mode is
+`DF = exp(−p·L(y))`, so price, P′ and P″ come in one pass. A masked rtsafe solver runs per row. Accumulation is
+column-wise, so results are identical for any chunk size or worker count.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-**Guaranteed invariants:** all 42 INVARIANTS IDs map to tests (all run, none skipped). A traceability test
-fails if any ID or adversarial row loses its test. Examples: price↔yield round trip (1e-12), `clean+accrued==dirty` exactly
-(20-dp quantisation), monotonicity, par at coupon, batch==scalar, chunk, permutation and process invariance,
-and output identical under different PYTHONHASHSEED values.
-**Edge / adversarial cases tested:** Feb-29 and 31st maturities, stubs, settlement on/after coupon dates and on maturity,
-yields −2%…950%, zero-length 30/360 periods, holidays on pay dates, amortizing bonds with a balloon, and one bad
-row in a large batch. QuantLib 1.36 oracle on 2,000 ICMA bonds: price < 1e-8, accrued < 1e-9; 1 documented
-convention difference.
+**Guaranteed invariants:** all 42 INVARIANTS IDs map to tests; 342 tests pass. Examples: price↔yield round trip,
+`clean+accrued==dirty` exactly, monotonicity, par at coupon, batch==scalar, chunk, permutation and process
+invariance, byte-identical output across hash seeds.
+**Edge / adversarial cases tested:** Feb-29 and 31st maturities, stubs, settlement on/after coupon dates and on
+maturity, extreme yields, holidays on pay dates, amortizing bonds, and CLI-level bad rows (bad price, bad date,
+NaN, unknown bond, invalid term sheet), which are flagged without affecting any other row.
+**Zero-length 30/360 periods (D-004):** a whole period of length 0 is discounted in actual days (deliberate
+QuantLib divergence). If only settlement→next flow is 0, the convention stands, as in QuantLib: yield
+undefined (typed error), risk 0.
+**Oracle:** QuantLib 1.36 on 2,000 ICMA bonds: price < 1e-8, accrued < 1e-9; 1 documented convention
+difference. Run with `make test-oracle`.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 Environment: AMD Family 25, 12 logical cores, 7.3 GB RAM, Windows 11, Python 3.12.7, NumPy 2.1.3, seed 99, N = 2,000
@@ -58,15 +59,19 @@ Environment: AMD Family 25, 12 logical cores, 7.3 GB RAM, Windows 11, Python 3.1
 | Cold `make run`, fresh clone | 111.7 s |
 | Test coverage | 97% |
 
+Audit re-runs measured higher throughput on every metric; the table keeps committed, conservative figures.
+
 ## 7. Trade-Off Analysis & Scalability Limits
 **Trade-offs:** Python over a compiled language (delivery risk vs latency); a static report over a live UI;
 `Decimal` exactness bounded by a parity test rather than assumed.
 **Bottlenecks at 10x & remediation:** Decimal `prepare` is 72% of batch time. Remedies: cache schedules by
-term-sheet signature, run `prepare` in worker processes, bucket rows by cash-flow count to cut padding, and move
-the schedule code to a compiled kernel if needed.
+term-sheet signature, parallelise `prepare`, bucket rows by cash-flow count, compile schedule code if needed.
+**Known limitations:** CI property tests are derandomized (fresh seeds run in audit); base images pinned by tag,
+not digest; the solver accepts extreme negative yields; the report's isolation check counts engine errors only.
 
 ## 8. AI Assistance Audit Log
-**Tools:** Claude (chat) for design; Claude Code (Opus 5.5) for implementation and tests. See `AI_LOG.md`.
-**Flawed-AI instance (diagnosis & fix):** AI-003. The pricer raised an error on a valid 1-day 30/360 bond
-because its period has day-count length 0 (Jan-30..Jan-31). Hypothesis found it. The remaining fraction now
-falls back to actual days, and a regression test guards it.
+**Tools:** Claude (chat) and Claude Code (Opus 5.5). Full log: `AI_LOG.md` (AI-001 to AI-008).
+**Flawed-AI instance (diagnosis & fix):** AI-008. Fixing a zero-coupon 30/360 bug (AI-004), the AI applied the
+actual-days fallback whenever settlement→maturity had zero day-count length, contradicting the whole-period
+rule of AI-003, so a zero and an identical fixed 0% bond priced differently. Widened property tests found it,
+QuantLib confirmed the boundary; the rule was narrowed and a consistency test added.
